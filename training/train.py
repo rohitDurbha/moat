@@ -11,6 +11,7 @@ from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import GroupKFold
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
+F = []  # names of the numbers, filled in when the data is read
 warnings.filterwarnings("ignore")
 
 FINAL = os.environ.get("FINAL") == "1"

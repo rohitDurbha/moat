@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FEATURES, Sight, Visitor, describe } from "../src/features.js";
+import { explain } from "../src/behaviours.js";
 
 const visit = (paths, gap = 10) => {
   const v = new Visitor();
@@ -26,3 +27,9 @@ test("a steady watcher has even gaps on one page", () => {
 });
 
 test("robots.txt is not counted", () => assert.equal(visit(["/robots.txt", "/a"]).length, 1));
+
+test("the reason for a watcher says what it did", () => {
+  assert.deepEqual(explain(describe(visit(Array(30).fill("/shows/7/seats"), 5))), [{ name: "watcher", why: "Asked for one page 30 times, about every 5 seconds, like clockwork" }]);
+  const many = explain(describe(visit(Array.from({ length: 40 }, (_, i) => `/record/${100 + i}`), 3)));
+  assert.equal(many[0].why, "Opened 40 different pages of the same kind in numbered order");
+});

@@ -8,6 +8,7 @@
     ".": "./src/index.js",
     "./node": "./src/adapters/node.js",
     "./fetch": "./src/adapters/fetch.js",
+    "./model.json": "./src/model.json",
     "./presets/*": "./presets/*"
   },
   "bin": { "moat": "src/cli.js" },

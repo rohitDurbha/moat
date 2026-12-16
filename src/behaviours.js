@@ -19,7 +19,7 @@ export function explain(x, tally = {}) {
   if (tally.failures >= 4) out.push({ name: "guesser", why: `Failed to sign in ${tally.failures} times` });
   if (tally.submits >= 8) out.push({ name: "mass sender", why: `Sent ${tally.submits} forms in the last hour` });
 
-  const pages = Math.max(1, n * (x[at.page_share] + x[at.call_share]));
+  const pages = Math.max(1, n * x[at.page_share]);
   const top = x[at.top_page_share] * pages;
   if (top >= 8 && x[at.beat_cv] < 0.7) {
     const gap = back(x[at.beat_gap]);
