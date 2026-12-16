@@ -144,17 +144,27 @@ function walk(r, p, steps, wait) {
   return out;
 }
 
+// What a bot sends as the page it came from. Opening an address sends nothing, reloading repeats the first
+// referrer, and a script that runs inside a page or copies a browser's headers names that page every time.
+const REFERRERS = {
+  none: () => "",
+  kept: (page) => page.ref,
+  self: (page) => "https://site" + page.path,
+  home: () => "https://site/",
+};
+
 /** Turns a plan into requests. `style` is how much of a page the bot loads. */
 export function play(plan, r, pages, start) {
   const steps = PLANS[plan](r, pages).filter((s) => s.load);
   const style = r.pick(["browser", "browser", "cached", "cached", "light"]);
+  const refer = REFERRERS[r.pick(["none", "none", "kept", "self", "home"])];
   const seen = new Set();
   const rows = [];
   let t = start, before = null;
   for (const s of steps) {
     t += Math.max(0.15, s.wait) * 1000;
     const { page, extras, address } = s.load;
-    const from = s.click && before ? "https://site" + before.page.path : rows.length && !s.post ? page.ref && r.u() < 0.5 ? page.ref : "" : "";
+    const from = s.click && before ? "https://site" + before.page.path : refer(page);
     if (s.post) {
       rows.push({ ...page, t, method: "POST", status: r.u() < 0.8 ? 200 : 302, ref: "https://site" + page.path });
       before = s.load;
