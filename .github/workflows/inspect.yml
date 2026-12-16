@@ -1,0 +1,25 @@
+name: Inspect data sources
+on:
+  push:
+    paths: [training/inspect_sources.py]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python training/inspect_sources.py
+      - name: Name the model key that is set, without showing it
+        env:
+          A: ${{ secrets.OPENROUTER_API_KEY }}
+          B: ${{ secrets.OPEN_ROUTER_API_KEY }}
+          C: ${{ secrets.OPENROUTER_KEY }}
+          D: ${{ secrets.OPENROUTER }}
+        run: |
+          for n in A B C D; do v="${!n}"; echo "$n set: $([ -n "$v" ] && echo yes || echo no)"; done
+          curl -s https://openrouter.ai/api/v1/models | python -c "import json,sys; d=json.load(sys.stdin)['data']; [print(m['id'], m.get('context_length'), m['supported_parameters'][:30] if 'structured_outputs' in m.get('supported_parameters',[]) else '') for m in d if m['id'].endswith(':free')]"
