@@ -92,7 +92,7 @@ export function middleware(moat) {
     const body = req.body === undefined || typeof req.body === "string" || Buffer.isBuffer(req.body) ? req.body : JSON.stringify(req.body);
     let direct = false;
     const ask = () =>
-      new Promise((resolve, reject) => {
+      new Promise((resolve) => {
         // Collect what the route writes, so that it can be shared or counted before it is sent.
         const parts = [];
         const write = res.write, end = res.end, writeHead = res.writeHead;
@@ -112,7 +112,7 @@ export function middleware(moat) {
           return res;
         };
         direct = true;
-        next((e) => e && reject(e));
+        next(); // an error in the route reaches the app's own error page, which is collected like any answer
       });
     moat.handle({ method: req.method, path, query, headers: req.headers, ip: req.ip ?? req.socket.remoteAddress, body }, ask).then(
       (a) => send(res, a, req.method === "HEAD"),

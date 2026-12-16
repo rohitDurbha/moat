@@ -69,7 +69,8 @@ test("a site that is down gives a clear error", async (t) => {
 test("the middleware shares answers inside an app", async (t) => {
   const guard = middleware(new Moat(policy));
   let drawn = 0;
-  const app = http.createServer((req, res) => guard(req, res, () => {
+  const app = http.createServer((req, res) => guard(req, res, (...given) => {
+    assert.deepEqual(given, [], "anything passed to next() counts as an error in Express");
     drawn++;
     res.setHeader("content-type", "application/json");
     res.write('{"free":');
