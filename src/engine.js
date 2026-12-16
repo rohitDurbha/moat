@@ -7,6 +7,8 @@ import { Draw, checkDraw } from "./draw.js";
 import { SharedAnswers, LearnedKeys, keepable } from "./share.js";
 import { waitingPage } from "./waiting-page.js";
 
+const HOUR = 3600000, DAY = 24 * HOUR;
+
 const json = (status, body, headers = {}) => ({
   status, headers: { "content-type": "application/json", "cache-control": "no-store", ...headers }, body: JSON.stringify(body),
 });
@@ -58,8 +60,8 @@ export class Moat {
 
   visitor(who, now) {
     let v = this.visitors.get(who);
-    if (v && now - v.seen > IDLE * 4) v = undefined;
-    v ??= { recent: new Visitor(), holds: [], lapses: [], submits: [], failures: [], score: null, scoredAt: 0 };
+    if (v && now - v.seen > (v.submits.length || v.claims.length ? DAY : IDLE * 4)) v = undefined;
+    v ??= { recent: new Visitor(), holds: [], claims: [], lapses: [], submits: [], failures: [], score: null, facts: null, checkedAt: -1 };
     v.seen = now;
     this.visitors.delete(who); // keeps the map ordered by last use
     this.visitors.set(who, v);
@@ -69,19 +71,21 @@ export class Moat {
 
   /** How automated a visitor looks and why. The score is null until there is enough to judge. */
   look(v, now) {
-    const hour = (a) => a.filter((t) => now - t < 3600000);
-    v.lapses = hour(v.lapses);
-    v.submits = hour(v.submits);
-    v.failures = hour(v.failures);
+    const last = (a, span) => (a.length && now - a[0] >= span ? a.filter((t) => now - t < span) : a);
+    v.lapses = last(v.lapses, HOUR);
+    v.submits = last(v.submits, DAY);
+    v.claims = last(v.claims, DAY);
+    v.failures = last(v.failures, HOUR);
     const n = v.recent.length;
-    const tally = { lapses: v.lapses.length, submits: v.submits.length, failures: v.failures.length };
-    const x = describe(v.recent);
-    if (n >= 3 && this.model && (v.score === null || n < 20 || v.recent.total - v.scoredAt >= 5)) {
-      v.score = this.model.score(x);
-      v.scoredAt = v.recent.total;
+    // A new visitor is measured on every request, a busy one on about every tenth.
+    if (n >= 3 && (v.facts === null || v.recent.total - v.checkedAt >= Math.max(1, n / 20))) {
+      v.facts = describe(v.recent);
+      v.checkedAt = v.recent.total;
+      if (this.model) v.score = this.model.score(v.facts);
     }
+    const tally = { lapses: v.lapses.length, submits: v.submits.filter((t) => now - t < HOUR).length, failures: v.failures.length };
     const limit = this.model?.thresholds?.careful ?? 1;
-    return { score: v.score, automated: v.score !== null && v.score >= limit, reasons: n >= 3 ? explain(x, tally) : [], requests: v.recent.total };
+    return { score: v.score, automated: v.score !== null && v.score >= limit, reasons: v.facts ? explain(v.facts, tally) : [], requests: v.recent.total };
   }
 
   /** Notes who looked at what, such as everyone who opened show 7. */
@@ -127,13 +131,16 @@ export class Moat {
         break;
       }
       case "claim":
+        if (route.perDay > 0 && v.claims.length >= route.perDay)
+          return { action: "slow", retry: Math.ceil((v.claims[0] + DAY - now) / 1000), why: `Already took ${v.claims.length} today, which is the limit.` };
         if (route.draw > 0 && (this.running(found, now) || this.contested(found, now))) return { action: "wait" };
         break;
       case "submit": {
         // Short bursts are fine. What counts is the pace over an hour.
-        const hour = v.submits.filter((t) => now - t < 3600000);
+        const hour = v.submits.filter((t) => now - t < HOUR);
         const minute = hour.filter((t) => now - t < 60000);
-        if (hour.length >= route.perHour) return { action: "slow", retry: Math.ceil((hour[0] + 3600000 - now) / 1000), why: `${hour.length} sent in the last hour. The limit is ${route.perHour}.` };
+        if (v.submits.length >= route.perDay) return { action: "slow", retry: Math.ceil((v.submits[0] + DAY - now) / 1000), why: `${v.submits.length} sent in the last day. The limit is ${route.perDay}.` };
+        if (hour.length >= route.perHour) return { action: "slow", retry: Math.ceil((hour[0] + HOUR - now) / 1000), why: `${hour.length} sent in the last hour. The limit is ${route.perHour}.` };
         if (minute.length >= route.burst) return { action: "slow", retry: Math.ceil((minute[0] + 60000 - now) / 1000), why: `${minute.length} sent in the last minute. Please slow down.` };
         break;
       }
@@ -219,7 +226,7 @@ export class Moat {
     v.recent.add({ t: now, method: req.method, path: req.path, query: req.query, status: answer.status, ref: req.headers.referer ?? "" });
     const ok = answer.status < 400 && answer.status !== 202;
     if (role === "hold" && ok) v.holds.push(now);
-    if (role === "claim" && ok) v.holds.shift();
+    if (role === "claim" && ok) (v.holds.shift(), v.claims.push(now));
     if (role === "submit" && ok) v.submits.push(now);
     if (role === "login" && (answer.status === 401 || answer.status === 403 || answer.status === 422)) v.failures.push(now);
   }

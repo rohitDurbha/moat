@@ -208,3 +208,19 @@ test("requests that a page sends by itself do not count against the visitor", as
   for (let i = 0; i < 100; i++) (now.pass(2), await m.handle(ask("POST", "/ping"), ok()));
   assert.equal(m.visitors.size, 0);
 });
+
+test("a daily limit holds after the hourly one has passed", async () => {
+  const now = clock(), m = new Moat(policy({ mode: "act", routes: [{ match: "POST /jobs/:id/apply", role: "submit", perHour: 4, burst: 4, perDay: 6 }] }), { now });
+  const codes = [];
+  for (let hour = 0; hour < 3; hour++, now.pass(3600)) for (let i = 0; i < 4; i++) codes.push((await m.handle(ask("POST", `/jobs/${hour}${i}/apply`), ok())).status);
+  assert.deepEqual(codes, [200, 200, 200, 200, 200, 200, 429, 429, 429, 429, 429, 429]);
+});
+
+test("one visitor can only take so many in a day", async () => {
+  const now = clock(), m = new Moat(policy({ mode: "act", routes: [{ match: "POST /slots/:id/book", role: "claim", draw: 0, perDay: 2 }] }), { now });
+  const codes = [];
+  for (let i = 0; i < 3; i++) codes.push((await m.handle(ask("POST", `/slots/${i}/book`), ok())).status);
+  assert.deepEqual(codes, [200, 200, 429]);
+  now.pass(24 * 3600);
+  assert.equal((await m.handle(ask("POST", "/slots/9/book"), ok())).status, 200);
+});
