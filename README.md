@@ -59,9 +59,11 @@ git clone https://github.com/rohitDurbha/moat && cd moat && npm run demo
 Forty people and eight bots try to book ten seats over real HTTP, first on a plain site and then on the same site behind Moat. There is nothing to install, and it takes about twenty seconds. One run on my machine looked like this.
 
 ```
-On its own     people got 2 of 10 seats, bots got 8, and the site drew the seat map 354 times
-Behind Moat    people got 9 of 10 seats, bots got 1, and the site drew the seat map 7 times
+On its own     people got 2 of 10 seats, bots got 8, and the site drew the seat map 357 times
+Behind Moat    people got 7 of 10 seats, bots got 3, and the site drew the seat map 6 times
 ```
+
+The draw is random, so your numbers will differ a little from run to run.
 
 ## How good is the model?
 
