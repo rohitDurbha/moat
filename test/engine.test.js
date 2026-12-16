@@ -202,3 +202,9 @@ test("a claim with a ticket still works after interest fades", async () => {
   now.pass(30);
   assert.equal((await m.handle(ask("POST", "/shows/7/book", { headers: { "x-moat-ticket": t } }), ok("booked"))).body, "booked");
 });
+
+test("requests that a page sends by itself do not count against the visitor", async () => {
+  const now = clock(), m = new Moat(policy({ ignore: ["POST /ping"] }), { now });
+  for (let i = 0; i < 100; i++) (now.pass(2), await m.handle(ask("POST", "/ping"), ok()));
+  assert.equal(m.visitors.size, 0);
+});

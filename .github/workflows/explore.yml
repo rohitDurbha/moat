@@ -3,6 +3,7 @@ on:
   push:
     paths: [training/explore.py, .github/workflows/explore.yml]
   workflow_dispatch:
+  workflow_run: { workflows: [Prepare training data], types: [completed] }
 permissions: { contents: read, actions: read }
 concurrency: { group: explore, cancel-in-progress: true }
 jobs:

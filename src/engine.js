@@ -158,6 +158,7 @@ export class Moat {
     const { who, address } = this.identify(req);
     if (this.policy.allow.includes(address)) return load();
     this.counts.requests++;
+    if (this.policy.ignored(req.method, req.path)) return load();
 
     const v = this.visitor(who, now);
     const found = this.policy.find(req.method, req.path);

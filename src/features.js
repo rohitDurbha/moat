@@ -7,11 +7,11 @@ export const IDLE = 30 * 60 * 1000; // a visitor who returns after this long sta
 
 export const FEATURES = [
   "requests", "minutes", "per_minute", "visit_ratio",
-  "gap_median", "gap_spread", "gap_cv", "gap_even", "burst_max",
+  "gap_median", "gap_spread", "gap_cv", "gap_even", "gap_tail", "gap_floor", "gap_mix", "burst_max",
   "page_share", "call_share", "image_share", "code_share", "extras_per_page",
   "no_referrer", "follows_links", "head_share", "post_share",
   "redirect_share", "miss_share", "fault_share", "unchanged_share",
-  "distinct_pages", "top_page_share", "top_page_run", "beat_cv", "beat_gap",
+  "distinct_pages", "top_page_share", "top_page_run", "returns", "beat_cv", "beat_even", "beat_gap",
   "shapes", "top_shape_share", "walk_share", "depth_mean", "depth_spread",
   "query_share", "hours_active",
 ];
@@ -57,6 +57,13 @@ const median = (a) => {
   return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
 };
 const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+const mixture = (a) => {
+  const c = new Map();
+  for (const x of a) c.set(x, (c.get(x) ?? 0) + 1);
+  let h = 0;
+  for (const n of c.values()) h -= (n / a.length) * Math.log2(n / a.length);
+  return h;
+};
 const deviation = (a, m = mean(a)) => Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length);
 
 /** The recent requests of one visitor. */
@@ -177,11 +184,14 @@ export function describe(visitor) {
     const avg = mean(gaps);
     f.gap_cv = deviation(gaps, avg) / avg;
     f.gap_even = gaps.filter((g) => Math.abs(g - m) <= Math.max(1, 0.15 * m)).length / gaps.length;
+    f.gap_tail = Math.log(Math.max(...gaps) / m); // people wander off now and then
+    f.gap_floor = Math.log1p(Math.min(...gaps));
+    f.gap_mix = mixture(gaps.map((g) => Math.round(2 * Math.log2(g)))); // how many different kinds of pause there are
   }
   if (pages.length) {
     const p = pages.length;
     const count = new Map(), shapes = new Map();
-    let run = 1, runMax = 1, walks = 0, pairs = 0;
+    let run = 1, runMax = 1, walks = 0, pairs = 0, returns = 0;
     const depths = [];
     for (let i = 0; i < p; i++) {
       const r = pages[i];
@@ -191,6 +201,7 @@ export function describe(visitor) {
       if (i === 0) continue;
       const q = pages[i - 1];
       run = q.page === r.page ? run + 1 : 1;
+      if (q.page !== r.page && count.get(r.page) > 1) returns++;
       if (run > runMax) runMax = run;
       if (q.shape === r.shape && q.page !== r.page) {
         pairs++;
@@ -203,6 +214,7 @@ export function describe(visitor) {
     f.distinct_pages = count.size / p;
     f.top_page_share = topN / p;
     f.top_page_run = Math.log1p(runMax);
+    f.returns = returns / p;
     f.shapes = shapes.size / p;
     f.top_shape_share = Math.max(...shapes.values()) / p;
     f.walk_share = pairs ? walks / pairs : 0;
@@ -216,8 +228,9 @@ export function describe(visitor) {
         if (at !== null) beats.push(r.t - at);
         at = r.t;
       }
-      const avg = mean(beats);
-      f.beat_gap = Math.log1p(median(beats));
+      const avg = mean(beats), mid = median(beats);
+      f.beat_gap = Math.log1p(mid);
+      f.beat_even = beats.filter((g) => Math.abs(g - mid) <= Math.max(1, 0.15 * mid)).length / beats.length;
       f.beat_cv = avg > 0 ? deviation(beats, avg) / avg : 0;
     }
   }

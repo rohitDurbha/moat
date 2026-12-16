@@ -28,11 +28,15 @@ jobs:
           curl -fsSL -A "$AGENT" -o shop.zip "$KAGGLE/eliasdabbas/web-server-access-logs"
           unzip -q shop.zip -d raw && ls -la raw
           node training/prepare.mjs shop raw/access.log shop.csv.gz raw/client_hostname.csv
+      - uses: actions/cache@v5
+        id: library
+        if: matrix.source == 'library'
+        with: { path: raw.json.gz, key: library-logs-1 }
       - name: Library logs (CC BY 4.0, Lagopoulos and Tsoumakas)
         if: matrix.source == 'library'
         run: |
-          curl -fsSL -A "$AGENT" -o raw.json "$ZENODO/public_v2.json/content"
-          node training/prepare.mjs library raw.json library.csv.gz
+          [ -f raw.json.gz ] || curl -fsSL -A "$AGENT" "$ZENODO/public_v2.json/content" | gzip -1 > raw.json.gz
+          node training/prepare.mjs library raw.json.gz library.csv.gz
       - name: Controlled study (Iliou and others)
         if: matrix.source == 'study'
         run: |

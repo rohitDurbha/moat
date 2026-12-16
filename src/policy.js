@@ -20,6 +20,7 @@ const DEFAULTS = {
   personal: ["authorization"], // a request carrying any of these is never given a shared page
   trustProxy: false, // read the visitor address from x-forwarded-for
   stepUp: null, // page that asks a visitor to confirm who they are
+  ignore: [], // requests a page sends by itself, such as "POST /ping". They say nothing about the visitor.
   allow: [], // addresses that are never touched, such as your own monitoring
   routes: [],
 };
@@ -65,6 +66,8 @@ export function definePolicy(input) {
   });
   if (bad.length) throw new Error("The policy cannot be used.\n- " + bad.join("\n- "));
 
+  const silent = policy.ignore.map(compile);
+  policy.ignored = (method, path) => silent.some((c) => (c.method === "*" || c.method === method) && c.test.test(path));
   policy.find = (method, path) => {
     for (const r of policy.routes) {
       if (r.compiled.method !== "*" && r.compiled.method !== method && !(r.compiled.method === "GET" && method === "HEAD")) continue;

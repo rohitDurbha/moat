@@ -53,25 +53,26 @@ if __name__ == "__main__":
     both = known[known.source != "study"]
     print("\n== what separates people from scripted browsers in the study (median)")
     e = study[study["last"] == 1]; med = e.groupby("kind")[F].median().T; med["people elsewhere"] = both[(both["last"] == 1) & (both.label == 0)][F].median(); print(med.round(2).to_string())
-    sets = {
-        "declared robots only": (both[both.family != "composed"], F),
-        "declared and composed": (both, F),
-        "declared and composed, no page extras or referrers": (both, [c for c in F if c not in ("image_share", "code_share", "extras_per_page", "page_share", "call_share", "burst_max", "visit_ratio", "no_referrer", "follows_links", "unchanged_share")]),
-    }
-    for name, (train, cols) in sets.items():
-        print("\n\n########", name, len(cols))
-        a = fit(train[train.source == "shop"], cols); b = fit(train[train.source == "library"], cols); m = fit(train, cols)
-        table("learned on the shop, tested on the library", lib, a.predict(lib[cols]))
-        table("learned on the library, tested on the shop", shop, b.predict(shop[cols]))
-        table("learned on both, tested on the study", study, m.predict(study[cols]))
-        table("learned on both, tested on the study after 20 requests", study, m.predict(study[cols]), ("at", 20))
-    print("\n\n######## habits left out of training, tested on the other site")
-    p = np.full(len(lib), np.nan); plans = sorted(x for x in both.group.unique() if x.startswith("plan:"))
-    for g in plans:
-        a = fit(shop[shop.group != g], F); q = a.predict(lib[F]); i = (lib.group == g).to_numpy() | (lib.label == 0).to_numpy()
-        table(f"never shown {g}", lib[i], q[i])
+    sizes = {"24 leaves, 260 trees": {}, "48 leaves, 400 trees": dict(num_leaves=48, rounds=400), "more weight on declared": dict(mix={**MIX, "declared": 1.0})}
+    for name, kw in sizes.items():
+        print("\n\n########", name)
+        a = fit(shop, F, **kw); b = fit(lib, F, **kw); m = fit(both, F, **kw)
+        table("learned on the shop, tested on the library", lib, a.predict(lib[F]))
+        table("learned on the library, tested on the shop", shop, b.predict(shop[F]))
+        table("same, after 20 requests", shop, b.predict(shop[F]), ("at", 20))
+        table("learned on both, tested on the study", study, m.predict(study[F]))
+        table("learned on both, tested on the study after 20 requests", study, m.predict(study[F]), ("at", 20))
+    print("\n######## two models, one for simple clients and one for scripted browsers, the higher rank counts")
+    def pair(train, test):
+        out = []
+        for f in ("declared", "composed"):
+            t = train[(train.family == f) | (train.label == 0)]; q = fit(t, F)
+            ref = np.sort(q.predict(train[(train.label == 0)][F])); out.append(np.searchsorted(ref, q.predict(test[F])) / len(ref) + 1e-3 * q.predict(test[F]))
+        return np.max(out, 0)
+    table("learned on the shop, tested on the library", lib, pair(shop, lib)); table("learned on the library, tested on the shop", shop, pair(lib, shop)); table("learned on both, tested on the study", study, pair(both, study))
     print("\n######## learned from phase 1 of the study as well, five parts by visitor")
     q = np.zeros(len(study))
     for tr, te in GroupKFold(5).split(study, groups=study.group):
         q[te] = fit(pd.concat([both, study.iloc[tr]]), F).predict(study.iloc[te][F])
     table("study phase 1, visitors not seen", study, q); table("same, after 20 requests", study, q, ("at", 20))
+    m = fit(both, F); g = pd.Series(m.feature_importance("gain"), F).sort_values(ascending=False); print("\n", (g / g.sum()).round(3).head(24).to_string())

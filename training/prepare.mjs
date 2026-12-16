@@ -180,6 +180,7 @@ if (source === "shop") {
     }
   }
   const byId = new Map();
+  const posts = new Map();
   const LINE = /^(\S*) \S+ \[([^\]]+)\] "([^"]*)" (\d{3}) (\S+) "([^"]*)" (\S+) "([^"]*)"/;
   for (const f of globSync(`${input}/phase*/data/web_logs/**/*.log`)) {
     for await (const line of lines(f)) {
@@ -188,10 +189,17 @@ if (source === "shop") {
       const [method, target] = m[3].split(" ");
       if (!target) continue;
       const [path, query] = splitTarget(target);
+      if (method === "POST") {
+        // The study pages report mouse positions every two seconds, for people and bots alike. A site owner
+        // would list such an address under "ignore", so it is left out here as well.
+        posts.set(path, (posts.get(path) ?? 0) + 1);
+        continue;
+      }
       if (!byId.has(m[7])) byId.set(m[7], []);
       byId.get(m[7]).push({ t: parseTime(m[2]), method, path, query, status: Number(m[4]), bytes: Number(m[5]) || 0, ref: m[6] === "-" ? "" : m[6] });
     }
   }
+  console.log("left out", [...posts]);
   const write = (id, rows) => {
     const { phase, who } = label.get(id);
     emit({ id: short(id), group: short(id.replace(/_\d+$/, "")), label: who === "human" ? 0 : 1, kind: `${phase}:${who}`, rows });
