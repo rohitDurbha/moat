@@ -1,0 +1,23 @@
+{
+  "name": "@rohitdurbha/moat",
+  "version": "0.1.0",
+  "description": "Takes the speed advantage away from bots on sites with scarce things to book, buy or apply for.",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./node": "./src/adapters/node.js",
+    "./fetch": "./src/adapters/fetch.js",
+    "./presets/*": "./presets/*"
+  },
+  "bin": { "moat": "src/cli.js" },
+  "files": ["src", "presets", "README.md", "LICENSE"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node examples/cinema.js"
+  },
+  "author": "Rohit Durbha <rohitdurbha@gmail.com>",
+  "license": "Apache-2.0",
+  "repository": "github:rohitDurbha/moat"
+}
