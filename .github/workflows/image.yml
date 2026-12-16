@@ -18,3 +18,6 @@ jobs:
           curl -fsi localhost:8080/showtimes/7/seats | grep -i 'x-moat'
           docker logs moat
       - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin && docker push ghcr.io/rohitdurbha/moat:latest
+      - name: Anyone can pull the image
+        continue-on-error: true
+        run: docker logout ghcr.io && docker rmi -f ghcr.io/rohitdurbha/moat:latest && docker pull ghcr.io/rohitdurbha/moat:latest && echo PUBLIC || echo "::notice::The image is private. Make it public under Packages, moat, Package settings."
