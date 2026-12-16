@@ -104,7 +104,7 @@ Everything below runs on the free machines that GitHub offers. The workflow [\`p
 `);
 
 const bar = (k) => ({ name: NAMES[k], value: low(k) });
-writeFileSync("site/results.json", JSON.stringify({
+writeFileSync("site/data/results.json", JSON.stringify({
   intro: [
     "Moat also estimates how unusual each visit is for your own site, so that you can see who is watching. The model was trained on one website and tested on another, and these are the lower results of the two directions.",
   ],
@@ -122,5 +122,5 @@ function caught() {
 
 function study2() {
   const { got, all } = caught();
-  return `The last bar is the hardest test, with ${all} recorded visits by scripted browsers that were built to pass as people. Moat recognized ${got || "none"} of them. This is why the score is only a hint, and why the shared answers and the draw do the real work.`;
+  return `The last glass is the hardest test, with ${all} recorded visits by scripted browsers that were built to pass as people. Moat recognized ${got || "none"} of them. This is why the score is only a hint, and why the shared answers and the draw do the real work.`;
 }

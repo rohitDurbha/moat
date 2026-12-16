@@ -1,6 +1,6 @@
 name: Website
 on:
-  push: { branches: [main], paths: [site/**, src/**, scripts/build-site.mjs, .github/workflows/pages.yml] }
+  push: { branches: [main], paths: [site/**, src/**, presets/**, .github/workflows/pages.yml] }
   workflow_dispatch:
 permissions: { contents: read, pages: write, id-token: write }
 concurrency: { group: pages, cancel-in-progress: true }
@@ -21,9 +21,12 @@ jobs:
     environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
     steps:
       - uses: actions/checkout@v5
-      - run: node scripts/build-site.mjs
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: site/package-lock.json }
+      - run: npm ci && npm run build
+        working-directory: site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
-        with: { path: _site }
+        with: { path: site/dist }
       - id: deploy
         uses: actions/deploy-pages@v4

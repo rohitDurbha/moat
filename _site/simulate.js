@@ -1,7 +1,7 @@
 // Plays the same crowd against a site twice, once on its own and once behind Moat.
 // The site is a few lines of code. Moat is the real engine from src/, running on a clock that skips ahead.
 
-import { Moat } from "../src/engine.js";
+import { Moat } from "./src/engine.js";
 
 export const SCENES = {
   cinema: {

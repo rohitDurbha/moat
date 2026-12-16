@@ -2,7 +2,13 @@
 
 A policy is a small JSON file that tells Moat which addresses on your site matter and how each one should be treated. Moat has no built-in idea of a cinema or a job board. Everything that is specific to your business lives in this file, which is why the same engine can serve all of them.
 
-Start from one of the files in [`presets`](../presets), or let your own log write the first draft.
+The quickest start is a ready policy, and you only need its name. These are `cinema`, `courts`, `appointments`, `restaurants`, `drops`, `jobs`, `travel`, `classes` and `archive`.
+
+```
+npx github:rohitDurbha/moat proxy --to https://tickets.example.com --policy cinema
+```
+
+A ready policy assumes common addresses such as `/showtimes/12/seats`. Yours will probably differ, so copy the closest file from [`presets`](../presets) and change the addresses, or let your own log write the first draft.
 
 ```
 npx github:rohitDurbha/moat suggest access.log > policy.json

@@ -8,15 +8,19 @@ import { Moat } from "./engine.js";
 import { Audit, toRoutes } from "./audit.js";
 import { checkDraw } from "./draw.js";
 import { suggestRoles } from "./suggest.js";
+import { PRESETS } from "./presets.js";
 
 const HELP = `Moat takes the speed advantage away from bots.
 
   moat audit access.log             what automated visitors cost you, read on your own machine
-  moat proxy --to http://localhost:3000 --policy policy.json [--port 8080]
+  moat proxy --to https://tickets.example.com --policy cinema [--port 8080]
                                     stand in front of a site written in any language
   moat suggest access.log           write a first policy from the routes in a log
   moat check proof.json             confirm that a closed draw was fair
 
+  --to         the address of your site. Moat can run on any machine that can reach it
+  --policy     a file, or the name of a ready policy
+               (${Object.keys(PRESETS).join(", ")})
   --act        let the proxy act. Without it, it only records what it would have done
   --refresh n  seconds that an answer is shared for in the audit (10)
   --remember f keep what is usual on your site in the file f, so that a restart does not lose it.
@@ -31,7 +35,7 @@ const model = () => new Model(JSON.parse(readFileSync(new URL("model.json", here
 const { values: o, positionals: [command, file] } = parseArgs({
   allowPositionals: true,
   options: {
-    to: { type: "string" }, policy: { type: "string" }, port: { type: "string", default: "8080" }, act: { type: "boolean" },
+    to: { type: "string" }, policy: { type: "string" }, port: { type: "string" }, act: { type: "boolean" },
     refresh: { type: "string", default: "10" }, json: { type: "boolean" }, ai: { type: "boolean" }, remember: { type: "string" }, help: { type: "boolean", short: "h" }, "show-addresses": { type: "boolean" },
   },
 });
@@ -86,10 +90,15 @@ else if (command === "audit") {
   console.log(r.fair ? `Fair. ${r.entries} entries, and the order is the one the sealed seed gives.` : `Not fair. ${r.reason}.`);
   process.exit(r.fair ? 0 : 1);
 } else if (command === "proxy") {
-  if (!o.to || !o.policy) fail("The proxy needs --to and --policy");
+  // A container host usually passes settings as environment variables, so those work as well.
+  const to = o.to ?? process.env.MOAT_TO, name = o.policy ?? process.env.MOAT_POLICY, port = Number(o.port ?? process.env.PORT ?? 8080);
+  if (!to || !name) fail("The proxy needs the address of your site (--to) and a policy (--policy)");
+  const origin = /^https?:\/\//.test(to) ? to : `https://${to}`;
+  if (!URL.canParse(origin)) fail(`"${to}" is not an address. Write it like https://tickets.example.com`);
+  if (!PRESETS[name] && !existsSync(name)) fail(`There is no file and no ready policy called "${name}". The ready ones are ${Object.keys(PRESETS).join(", ")}.`);
   const { proxy } = await import("./adapters/node.js");
-  const policy = JSON.parse(readFileSync(o.policy));
-  if (o.act) policy.mode = "act";
+  const policy = PRESETS[name] ? { ...PRESETS[name] } : JSON.parse(readFileSync(name));
+  if (o.act || process.env.MOAT_MODE === "act") policy.mode = "act";
   const moat = new Moat(policy, {
     model: model(),
     remembered: o.remember && existsSync(o.remember) ? JSON.parse(readFileSync(o.remember)) : null,
@@ -100,5 +109,5 @@ else if (command === "audit") {
     setInterval(save, 300000).unref();
     for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => (save(), process.exit(0)));
   }
-  proxy(moat, o.to).listen(Number(o.port), () => console.error(`Moat is on port ${o.port} in front of ${o.to}, mode "${moat.policy.mode}"`));
+  proxy(moat, origin).listen(port, () => console.error(`Moat is on port ${port} in front of ${origin}, mode "${moat.policy.mode}"`));
 } else fail(HELP);

@@ -1,5 +1,7 @@
 # Moat
 
+[![A white fort with a blue moat around it. Black squares sink in the water while a crowd of colored circles waits at the bridge.](site/public/card.png)](https://rohitdurbha.github.io/moat/)
+
 Some sites are watched all day by bots that people build for themselves. A bot asks a cinema for its seat map every second and books the moment a seat comes back. Another one takes every canceled tennis court, or sends a thousand job applications before lunch. Most defences try to work out which visitors are bots, and everyone else ends up clicking on pictures of traffic lights.
 
 Moat starts from a different question, which is what a bot gains by being fast. It stands in front of your site and takes that gain away.
@@ -9,7 +11,7 @@ Moat starts from a different question, which is what a bot gains by being fast. 
 * **Each account has sensible limits.** This covers unpaid holds, repeated forms and failed logins.
 * **You can see who is watching.** A small model compares each visitor with the others on your site and explains in plain words what stood out. The score never turns anyone away by itself.
 
-Nobody has to solve a puzzle at any point. You can [try the live demo](https://rohitdurbha.github.io/moat/), where the real code runs in your browser against a made-up crowd.
+Nobody has to solve a puzzle at any point. On the [website](https://rohitdurbha.github.io/moat/) you can send bots at the walls yourself, because the real code runs there against a made-up crowd.
 
 ## See whether you have the problem
 
@@ -19,7 +21,7 @@ Moat can read an access log that you already have. It runs on your own machine a
 npx github:rohitDurbha/moat audit access.log
 ```
 
-It reports how many requests came from bots that say so, how many came from bots that look like people, which addresses they care about, and how much work shared answers would have saved. The [website](https://rohitdurbha.github.io/moat/#log) does the same inside a browser tab.
+It reports how many requests came from bots that say so, how many came from bots that look like people, which addresses they care about, and how much work shared answers would have saved. The [website](https://rohitdurbha.github.io/moat/#tower) does the same inside a browser tab.
 
 I ran it on a public log with 10.4 million requests from an online shop. It took three and a half minutes on a free GitHub machine, and this is part of what it printed.
 
@@ -39,18 +41,23 @@ This shop was also part of the training data, so treat it as an example of the o
 
 ## Put it in front of your site
 
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/rohitDurbha/moat)
+
+The button copies Moat into your own free Cloudflare account and asks for three settings. `SITE` is the address of your site, `POLICY` is the name of a ready policy from the table below, and `MODE` is best left on `watch` at first. There is nothing to install, and the free plan covers 100,000 requests a day.
+
+If you would like to run it on a machine of your own, one command does the same job.
+
 ```
-npx github:rohitDurbha/moat suggest access.log > policy.json
-npx github:rohitDurbha/moat proxy --to http://localhost:3000 --policy policy.json
+npx github:rohitDurbha/moat proxy --to https://tickets.example.com --policy cinema
 ```
 
-Moat begins in watch mode, where it changes nothing and writes down what it would have done. When you are happy with the record, add `--act`.
+Moat begins in watch mode, where it changes nothing and writes down what it would have done. When you are happy with the record, set `MODE` to `act` or add `--act` to the command.
 
-There is also a container image, a middleware for Node and a Worker for Cloudflare, and none of them needs a payment card. You will find the steps for each one in [docs/deploy.md](docs/deploy.md).
+A container image and a middleware for Node are ready as well. You will find the steps for each one in [docs/deploy.md](docs/deploy.md).
 
 ## One engine for many kinds of sites
 
-Moat knows nothing about cinemas or job boards. A small policy file says which addresses matter and what role each of them plays, and there is a ready one for each of these.
+Moat knows nothing about cinemas or job boards. A small policy file says which addresses matter and what role each of them plays, and there is a ready one for each of these. You can use the name in the last column wherever Moat asks for a policy.
 
 | Where | What bots do there | Policy |
 | --- | --- | --- |
@@ -111,6 +118,8 @@ Please read these numbers with two things in mind. The bots in the table are put
 Waiting rooms, bot detection and lotteries all existed before Moat. [docs/alternatives.md](docs/alternatives.md) compares them fairly and says when you should choose something else.
 
 ## Credits
+
+The fort on the website is drawn after Palmanova, an Italian town that was built as a nine-pointed star in 1593. Its controls come from [Arc](https://uiarc.dev), [Magic UI](https://magicui.design), [Bencho](https://bencho.dev) and [transitions.dev](https://transitions.dev), and their licenses are in [`site/app/kit`](site/app/kit).
 
 The draw follows an idea from [a paper by Hakimov, Heller, Kübler and Kurino](https://www.aeaweb.org/doi/10.1257/aer.20191204) about booking systems that scalpers cannot profit from. The model was trained on access logs shared by Elias Dabbas, by Athanasios Lagopoulos and Grigorios Tsoumakas (CC BY 4.0), and on the controlled study by Christos Iliou and colleagues.
 

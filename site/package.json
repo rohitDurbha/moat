@@ -1,0 +1,20 @@
+{
+  "name": "moat-website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "data": "node scripts/precompute.mjs",
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "lucide-react": "^1.93.0",
+    "motion": "^15.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.4"
+  }
+}

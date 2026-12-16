@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { Model } from "../src/model.js";
 import { withRanks } from "../src/usual.js";
 import { Audit } from "../src/audit.js";
-import { sampleLog } from "../site/sample-log.js";
+import { sampleLog } from "../site/lib/sample-log.js";
 
 const read = (f) => JSON.parse(readFileSync(new URL(f, import.meta.url)));
 const model = new Model(read("../src/model.json"));
@@ -29,6 +29,9 @@ test("watchers stand out in a made-up evening at a cinema, and people do not", (
   assert.ok(r.compared);
   const watchers = r.disguised.filter((v) => v.address.startsWith("198.51.100."));
   assert.equal(watchers.length, 9, "all nine watchers are found");
+  assert.ok(watchers.every((w) => w.rhythm.length > 20 && w.rhythm[0] === 0), "each comes with its rhythm");
+  assert.ok(watchers.every((w) => w.rhythm.at(-1) > w.rhythm.length), "and the rhythm is in seconds");
+  assert.ok(r.ordinary.length > 0);
   assert.ok(r.disguised.length - watchers.length <= 5, `${r.disguised.length - watchers.length} of 900 people were flagged`);
 });
 

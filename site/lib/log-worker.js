@@ -1,9 +1,10 @@
 // Reads a log inside this tab. The file is never sent anywhere.
-import { Audit } from "../src/audit.js";
-import { Model } from "../src/model.js";
+import { Audit } from "../../src/audit.js";
+import { Model } from "../../src/model.js";
+import modelUrl from "../../src/model.json?url";
 import { sampleLog } from "./sample-log.js";
 
-const model = fetch(new URL("./model.json", import.meta.url)).then((r) => r.json()).then((m) => new Model(m));
+const model = fetch(modelUrl).then((r) => r.json()).then((m) => new Model(m));
 
 onmessage = async ({ data: { file } }) => {
   try {

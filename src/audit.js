@@ -26,6 +26,12 @@ export function guessRole(method, shape) {
 export const toRoutes = (routes) =>
   routes.filter((r) => r.role !== "open" && r.role !== "content").map((r) => ({ match: `${r.method} ${r.shape.replace(/:(n|id|s)\b/g, "*")}`, role: r.role }));
 
+/** Seconds between the first and each later page that a visitor opened, for the last part of the visit. */
+const rhythm = (items) => {
+  const t = items.filter((r) => r.kind === "page" || r.kind === "call").slice(-48).map((r) => r.t);
+  return t.map((x) => Math.round((x - t[0]) * 10) / 10);
+};
+
 export class Audit {
   constructor({ model = null, refresh = 10 } = {}) {
     Object.assign(this, { model, refresh, visitors: new Map(), read: 0, skipped: 0, first: Infinity, last: -Infinity });
@@ -38,6 +44,7 @@ export class Audit {
     this.distinct = 0; // answers the site would have made if every answer lived `refresh` seconds
     this.pages = 0;
     this.totals = { visits: 0, declared: 0, disguised: 0, compared: false, behaviors: {} };
+    this.ordinary = []; // the rhythm of a few ordinary visits, to put beside the others
     this.disguised = []; // the busiest visitors that look like people and act like bots
   }
 
@@ -103,7 +110,7 @@ export class Audit {
     }
     const x = describe(v.recent, this.sight);
     v.looks.push([v.recent.total, x]);
-    const visit = { n: v.n, score: null, declared: saysBot(v.agent), actor: v.actor, reasons: explain(x), routes: [...v.top], looks: v.looks };
+    const visit = { n: v.n, score: null, declared: saysBot(v.agent), actor: v.actor, reasons: explain(x), routes: [...v.top], looks: v.looks, rhythm: rhythm(v.recent.items) };
     this.waiting.push(visit);
     if (this.waiting.length >= this.full) this.judge();
   }
@@ -115,7 +122,7 @@ export class Audit {
       for (const [total, x] of v.looks) if (this.usual?.ready(total)) v.score = Math.max(v.score ?? 0, this.model.score(this.usual.compare(total, x)));
       const automated = v.declared || (v.score !== null && v.score >= this.model.thresholds.careful);
       if (automated) for (const [id, n] of v.routes) this.routes.get(id).automated += n;
-      this.count({ n: v.n, score: v.score, declared: v.declared, automated, actor: v.actor, reasons: v.reasons, top: v.routes.sort((a, b) => b[1] - a[1])[0]?.[0] });
+      this.count({ n: v.n, score: v.score, declared: v.declared, automated, actor: v.actor, reasons: v.reasons, rhythm: v.rhythm, top: v.routes.sort((a, b) => b[1] - a[1])[0]?.[0] });
       return false;
     });
     this.full = Math.max(5000, 2 * this.waiting.length);
@@ -125,6 +132,7 @@ export class Audit {
     const t = this.totals;
     t.visits++;
     if (v.score !== null) t.compared = true;
+    if (!v.declared && !v.automated && v.rhythm?.length >= 8 && this.ordinary.length < 4) this.ordinary.push(v.rhythm);
     if (v.declared) t.declared += v.n;
     if (!v.automated) return;
     for (const r of v.reasons) t.behaviors[r.name] = (t.behaviors[r.name] ?? 0) + 1;
@@ -160,7 +168,8 @@ export class Audit {
       compared: t.compared, // false when there were too few visitors to say what is usual
       behaviors: t.behaviors,
       routes,
-      disguised: this.busiest(20).map((v) => ({ address: address(v.actor), requests: v.n, score: Math.round(v.score * 1000) / 1000, route: v.top, reasons: v.reasons.map((r) => r.why) })),
+      disguised: this.busiest(20).map((v) => ({ address: address(v.actor), requests: v.n, score: Math.round(v.score * 1000) / 1000, route: v.top, reasons: v.reasons.map((r) => r.why), rhythm: v.rhythm })),
+      ordinary: this.ordinary,
       policy: { mode: "watch", routes: toRoutes(routes) },
     };
   }

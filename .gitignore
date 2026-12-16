@@ -4,5 +4,4 @@ node_modules/
 __pycache__/
 .venv/
 data/
-_site/
 out/

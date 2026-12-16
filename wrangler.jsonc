@@ -1,0 +1,10 @@
+// Used by the "Deploy to Cloudflare" button. See docs/deploy.md.
+{
+  "name": "moat",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "vars": { "SITE": "https://your-site.example", "POLICY": "cinema", "MODE": "watch" },
+  "durable_objects": { "bindings": [{ "name": "GATE", "class_name": "Gate" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Gate"] }],
+  "observability": { "enabled": true }
+}

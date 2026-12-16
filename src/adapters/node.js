@@ -38,6 +38,9 @@ function send(res, a, head) {
   res.end(head ? undefined : body);
 }
 
+/** A redirect to the site's own address is turned into one that stays behind Moat. */
+const home = (location, origin, host, secure) => (host && (location === origin || location.startsWith(origin + "/")) ? `${secure ? "https" : "http"}://${host}${location.slice(origin.length)}` : location);
+
 const unpack = { gzip: gunzipSync, br: brotliDecompressSync, deflate: inflateSync };
 
 /** Starts nothing by itself. Call listen() on what it returns. */
@@ -69,6 +72,7 @@ export function proxy(moat, origin) {
                 data = packed(data);
                 delete h["content-encoding"];
               }
+              h.location &&= home(h.location, target.origin, req.headers.host, req.socket.encrypted || req.headers["x-forwarded-proto"] === "https");
               resolve({ status: r.statusCode, headers: h, body: data });
             } catch (e) {
               reject(e);

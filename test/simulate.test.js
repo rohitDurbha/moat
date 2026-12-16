@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SCENES, play } from "../site/simulate.js";
+import { SCENES, play } from "../site/lib/simulate.js";
 
 for (const [key, scene] of Object.entries(SCENES)) {
   test(`${key}: people get a fair part of what is scarce, and the site does less work`, async () => {

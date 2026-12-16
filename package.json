@@ -9,6 +9,7 @@
     "./node": "./src/adapters/node.js",
     "./fetch": "./src/adapters/fetch.js",
     "./model.json": "./src/model.json",
+    "./presets": "./src/presets.js",
     "./presets/*": "./presets/*"
   },
   "bin": { "moat": "src/cli.js" },
@@ -17,6 +18,13 @@
   "scripts": {
     "test": "node --test",
     "demo": "node examples/cinema.js"
+  },
+  "cloudflare": {
+    "bindings": {
+      "SITE": { "description": "The address of the site to protect, such as `https://tickets.example.com`" },
+      "POLICY": { "description": "A ready policy by name. Choose `appointments`, `archive`, `cinema`, `classes`, `courts`, `drops`, `jobs`, `restaurants` or `travel`" },
+      "MODE": { "description": "`watch` changes nothing and records what Moat would have done. `act` does it" }
+    }
   },
   "author": "Rohit Durbha <rohitdurbha@gmail.com>",
   "license": "Apache-2.0",
