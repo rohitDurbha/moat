@@ -1,0 +1,49 @@
+{
+  "name": "Limited releases in online shops",
+  "mode": "watch",
+  "identity": [
+    "header:x-customer-id",
+    "cookie:cart",
+    "address"
+  ],
+  "personal": [
+    "authorization",
+    "cookie:cart"
+  ],
+  "routes": [
+    {
+      "match": "GET /products/:id/stock",
+      "role": "availability",
+      "refresh": 10
+    },
+    {
+      "match": "POST /cart/add",
+      "role": "hold",
+      "perVisitor": 2,
+      "lifetime": 600
+    },
+    {
+      "match": "POST /products/:id/buy",
+      "role": "claim",
+      "key": "id",
+      "draw": 120,
+      "winners": 100,
+      "pass": 600
+    },
+    {
+      "match": "POST /login",
+      "role": "login"
+    },
+    {
+      "match": "POST /gift-cards/check",
+      "role": "login",
+      "failures": 4,
+      "rest": 3600
+    },
+    {
+      "match": "GET /products/**",
+      "role": "content",
+      "refresh": 60
+    }
+  ]
+}

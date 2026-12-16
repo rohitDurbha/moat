@@ -4,7 +4,9 @@
 export const ROLES = {
   availability: { refresh: 10 }, // shows what is free. Everyone gets the same answer, renewed every `refresh` seconds.
   hold: { perVisitor: 2, lifetime: 600, lapses: 3, rest: 900 }, // reserves something for a while without paying
-  claim: { draw: 20, winners: 1, pass: 120 }, // takes something scarce. Requests in the same window are drawn at random.
+  // takes something scarce. Requests in the same window are drawn at random. When fewer than `busy` visitors
+  // showed interest in the same thing during the last `interest` seconds, nobody has to wait.
+  claim: { draw: 20, winners: 1, pass: 120, busy: 3, interest: 1800 },
   submit: { perHour: 20, burst: 5 }, // sends a form that a person has to read
   login: { failures: 6, rest: 600 }, // checks a password, a code or a voucher
   content: { refresh: 60 }, // ordinary pages that are the same for everyone who is not signed in

@@ -1,0 +1,38 @@
+{
+  "name": "Courts, pitches and tee times",
+  "mode": "watch",
+  "identity": [
+    "header:x-member-id",
+    "cookie:session",
+    "address"
+  ],
+  "personal": [
+    "authorization",
+    "cookie:session"
+  ],
+  "routes": [
+    {
+      "match": "GET /venues/:venue/slots",
+      "role": "availability",
+      "refresh": 20
+    },
+    {
+      "match": "POST /slots/:slot/book",
+      "role": "claim",
+      "key": "slot",
+      "draw": 60,
+      "winners": 1,
+      "pass": 300
+    },
+    {
+      "match": "POST /slots/:slot/cancel",
+      "role": "submit",
+      "perHour": 6,
+      "burst": 2
+    },
+    {
+      "match": "POST /login",
+      "role": "login"
+    }
+  ]
+}

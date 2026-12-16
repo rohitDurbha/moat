@@ -1,0 +1,31 @@
+{
+  "name": "Wikis, code sites and public records",
+  "mode": "watch",
+  "identity": [
+    "address"
+  ],
+  "personal": [
+    "authorization"
+  ],
+  "routes": [
+    {
+      "match": "GET /search",
+      "role": "content",
+      "refresh": 300
+    },
+    {
+      "match": "GET /history/**",
+      "role": "content",
+      "refresh": 3600
+    },
+    {
+      "match": "GET /**",
+      "role": "content",
+      "refresh": 300
+    },
+    {
+      "match": "POST /login",
+      "role": "login"
+    }
+  ]
+}

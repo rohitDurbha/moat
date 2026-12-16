@@ -1,0 +1,35 @@
+{
+  "name": "Job boards and applicant systems",
+  "mode": "watch",
+  "identity": [
+    "header:x-candidate-id",
+    "cookie:session",
+    "address"
+  ],
+  "personal": [
+    "authorization",
+    "cookie:session"
+  ],
+  "routes": [
+    {
+      "match": "GET /jobs/:id",
+      "role": "content",
+      "refresh": 300
+    },
+    {
+      "match": "GET /jobs",
+      "role": "content",
+      "refresh": 120
+    },
+    {
+      "match": "POST /jobs/:id/apply",
+      "role": "submit",
+      "perHour": 15,
+      "burst": 3
+    },
+    {
+      "match": "POST /login",
+      "role": "login"
+    }
+  ]
+}

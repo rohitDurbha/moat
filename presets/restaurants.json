@@ -1,0 +1,38 @@
+{
+  "name": "Restaurant tables",
+  "mode": "watch",
+  "identity": [
+    "header:x-guest-id",
+    "cookie:session",
+    "address"
+  ],
+  "personal": [
+    "authorization",
+    "cookie:session"
+  ],
+  "routes": [
+    {
+      "match": "GET /restaurants/:id/availability",
+      "role": "availability",
+      "refresh": 30
+    },
+    {
+      "match": "POST /restaurants/:id/hold",
+      "role": "hold",
+      "perVisitor": 1,
+      "lifetime": 300
+    },
+    {
+      "match": "POST /restaurants/:id/reserve",
+      "role": "claim",
+      "key": "id",
+      "draw": 45,
+      "winners": 5,
+      "pass": 240
+    },
+    {
+      "match": "POST /login",
+      "role": "login"
+    }
+  ]
+}

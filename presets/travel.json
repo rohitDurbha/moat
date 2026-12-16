@@ -1,0 +1,42 @@
+{
+  "name": "Fares, seats and rooms",
+  "mode": "watch",
+  "identity": [
+    "cookie:session",
+    "address"
+  ],
+  "personal": [
+    "authorization",
+    "cookie:session"
+  ],
+  "routes": [
+    {
+      "match": "GET /search",
+      "role": "availability",
+      "refresh": 60
+    },
+    {
+      "match": "GET /flights/:flight/seats",
+      "role": "availability",
+      "refresh": 30
+    },
+    {
+      "match": "POST /flights/:flight/hold",
+      "role": "hold",
+      "perVisitor": 2,
+      "lifetime": 900,
+      "lapses": 2,
+      "rest": 3600
+    },
+    {
+      "match": "POST /login",
+      "role": "login"
+    },
+    {
+      "match": "POST /vouchers/check",
+      "role": "login",
+      "failures": 4,
+      "rest": 3600
+    }
+  ]
+}

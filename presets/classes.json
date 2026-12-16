@@ -1,0 +1,32 @@
+{
+  "name": "Course and class registration",
+  "mode": "watch",
+  "identity": [
+    "header:x-student-id",
+    "cookie:session",
+    "address"
+  ],
+  "personal": [
+    "authorization",
+    "cookie:session"
+  ],
+  "routes": [
+    {
+      "match": "GET /sections/:id/seats",
+      "role": "availability",
+      "refresh": 30
+    },
+    {
+      "match": "POST /sections/:id/enroll",
+      "role": "claim",
+      "key": "id",
+      "draw": 120,
+      "winners": 1,
+      "pass": 600
+    },
+    {
+      "match": "POST /login",
+      "role": "login"
+    }
+  ]
+}

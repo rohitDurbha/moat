@@ -35,6 +35,7 @@ export class Moat {
     this.tickets = new Map(); // ticket -> Draw
     this.shared = new SharedAnswers();
     this.learned = new LearnedKeys();
+    this.interest = new Map(); // "show=7" -> who looked at it and when
     this.counts = { requests: 0, pass: 0, shared: 0, wait: 0, slow: 0, confirm: 0, refuse: 0 };
   }
 
@@ -83,6 +84,28 @@ export class Moat {
     return { score: v.score, automated: v.score !== null && v.score >= limit, reasons: n >= 3 ? explain(x, tally) : [], requests: v.recent.total };
   }
 
+  /** Notes who looked at what, such as everyone who opened show 7. */
+  notice(params, who, now) {
+    for (const [name, value] of Object.entries(params)) {
+      const key = name + "=" + value;
+      const seen = this.interest.get(key) ?? new Map();
+      seen.delete(who);
+      seen.set(who, now);
+      if (seen.size > 1000) seen.delete(seen.keys().next().value);
+      this.interest.delete(key);
+      this.interest.set(key, seen);
+      if (this.interest.size > 20000) this.interest.delete(this.interest.keys().next().value);
+    }
+  }
+
+  /** True when enough different visitors want the same thing for speed to matter. */
+  contested({ route, params }, now) {
+    if (!route.key || params[route.key] === undefined || route.busy <= 1) return true;
+    let n = 0;
+    for (const t of this.interest.get(route.key + "=" + params[route.key])?.values() ?? []) if (now - t <= route.interest * 1000) n++;
+    return n >= route.busy;
+  }
+
   /** What the policy says about this request. Changes nothing except the counters that the limits need. */
   decide(found, v, view, now) {
     const route = found?.route;
@@ -104,7 +127,8 @@ export class Moat {
         break;
       }
       case "claim":
-        return { action: route.draw > 0 ? "wait" : view.automated && this.policy.stepUp ? "confirm" : "pass" };
+        if (route.draw > 0 && (this.running(found, now) || this.contested(found, now))) return { action: "wait" };
+        break;
       case "submit": {
         // Short bursts are fine. What counts is the pace over an hour.
         const hour = v.submits.filter((t) => now - t < 3600000);
@@ -137,6 +161,8 @@ export class Moat {
 
     const v = this.visitor(who, now);
     const found = this.policy.find(req.method, req.path);
+    if (found) found.path = req.path;
+    if (found) this.notice(found.params, who, now);
     const view = this.look(v, now);
     let decision = this.decide(found, v, view, now);
     if (decision.action === "shared" && found.route.role === "content" && this.isPersonal(req)) decision = { action: "pass" };
@@ -171,6 +197,16 @@ export class Moat {
     }
     this.after(req, answer, v, role, now);
     return answer;
+  }
+
+  claimKey({ route, params }, path) {
+    return route.match + "|" + (route.key ? (params[route.key] ?? route.key) : path);
+  }
+
+  /** True while a draw for the same thing is open or its winners are still choosing. */
+  running(found, now) {
+    const draw = this.draws.get(this.claimKey(found, found.path));
+    return !!draw && !(now >= draw.closes && draw.finished(now));
   }
 
   isPersonal(req) {
@@ -209,7 +245,7 @@ export class Moat {
       if (answer.status >= 500) draw.giveBack(pass);
       return answer;
     }
-    const key = route.match + "|" + (route.key ? (params[route.key] ?? route.key) : req.path);
+    const key = this.claimKey({ route, params }, req.path);
     let draw = this.draws.get(key);
     if (!draw || (now >= draw.closes && (await draw.settle(now)) && draw.finished(now))) {
       draw = new Draw({ key, opens: now, closes: now + route.draw * 1000, winners: route.winners, pass: route.pass });

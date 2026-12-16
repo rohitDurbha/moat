@@ -1,0 +1,42 @@
+{
+  "name": "Tests, visas and clinic appointments",
+  "mode": "watch",
+  "identity": [
+    "header:x-applicant-id",
+    "cookie:session",
+    "address"
+  ],
+  "personal": [
+    "authorization",
+    "cookie:session"
+  ],
+  "routes": [
+    {
+      "match": "GET /centres/:centre/dates",
+      "role": "availability",
+      "refresh": 60
+    },
+    {
+      "match": "POST /appointments/:slot/hold",
+      "role": "hold",
+      "perVisitor": 1,
+      "lifetime": 600,
+      "lapses": 2,
+      "rest": 3600
+    },
+    {
+      "match": "POST /appointments/:slot/book",
+      "role": "claim",
+      "key": "slot",
+      "draw": 300,
+      "winners": 1,
+      "pass": 900
+    },
+    {
+      "match": "POST /login",
+      "role": "login",
+      "failures": 5,
+      "rest": 1800
+    }
+  ]
+}
