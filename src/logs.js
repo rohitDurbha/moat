@@ -46,8 +46,8 @@ function fromCombined(line) {
 }
 
 const PICK = {
-  t: ["time", "timestamp", "@timestamp", "ts", "time_iso8601", "EdgeStartTimestamp", "date"],
-  ip: ["remote_addr", "ip", "client_ip", "clientIp", "ClientIP", "c-ip", "remote_ip", "host"],
+  t: ["time", "timestamp", "@timestamp", "ts", "time_iso8601", "EdgeStartTimestamp", "date", "msec", "time_local"],
+  ip: ["remote_addr", "ip", "client_ip", "clientIp", "ClientIP", "c-ip", "remote_ip", "client", "host"],
   method: ["method", "request_method", "ClientRequestMethod", "httpMethod", "cs-method"],
   url: ["uri", "url", "request_uri", "path", "ClientRequestURI", "cs-uri-stem"],
   status: ["status", "statusCode", "EdgeResponseStatus", "sc-status", "response"],
@@ -57,11 +57,16 @@ const PICK = {
 };
 
 function fromObject(o) {
-  const flat = o.request && typeof o.request === "object" ? { ...o, ...o.request } : o;
+  let flat = o.request && typeof o.request === "object" ? { ...o, ...o.request } : o;
+  if (typeof o.request === "string" && o.request.includes(" ")) {
+    const [method, url] = o.request.split(" "); // Nginx often writes "GET /path HTTP/1.1" in one field
+    flat = { method, url, ...o };
+  }
   const pick = (k) => {
     for (const name of PICK[k]) if (flat[name] !== undefined && flat[name] !== "") return flat[name];
   };
   let t = pick("t");
+  if (typeof t === "string" && /^\d{9,19}(\.\d+)?$/.test(t)) t = Number(t);
   if (typeof t === "number") t = t > 1e17 ? t / 1e6 : t > 1e14 ? t / 1e3 : t > 1e11 ? t : t * 1000;
   else t = t === undefined ? null : parseTime(String(t));
   const url = pick("url");

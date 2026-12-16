@@ -37,7 +37,8 @@ export class Audit {
     this.beats = new Map(); // address -> last beat seen
     this.distinct = 0; // answers the site would have made if every answer lived `refresh` seconds
     this.pages = 0;
-    this.done = [];
+    this.totals = { visits: 0, declared: 0, disguised: 0, compared: false, behaviors: {} };
+    this.disguised = []; // the busiest visitors that look like people and act like bots
   }
 
   line(text) {
@@ -47,6 +48,8 @@ export class Audit {
       return;
     }
     this.add(r);
+    // Visits that ended are scored and forgotten, so a log of any length fits in memory.
+    if (this.read % 50000 === 0) for (const [k, v] of this.visitors) if (r.t - v.recent.last > IDLE) this.close(k, v);
   }
 
   add(r) {
@@ -95,7 +98,7 @@ export class Audit {
   close(key, v) {
     this.visitors.delete(key);
     if (v.recent.length < 3) {
-      this.done.push({ n: v.n, score: null, small: true, declared: saysBot(v.agent) });
+      this.count({ n: v.n, score: null, declared: saysBot(v.agent), reasons: [] });
       return;
     }
     const x = describe(v.recent, this.sight);
@@ -112,38 +115,52 @@ export class Audit {
       for (const [total, x] of v.looks) if (this.usual?.ready(total)) v.score = Math.max(v.score ?? 0, this.model.score(this.usual.compare(total, x)));
       const automated = v.declared || (v.score !== null && v.score >= this.model.thresholds.careful);
       if (automated) for (const [id, n] of v.routes) this.routes.get(id).automated += n;
-      this.done.push({ ...v, automated, looks: undefined, routes: undefined, top: v.routes.sort((a, b) => b[1] - a[1])[0]?.[0] });
+      this.count({ n: v.n, score: v.score, declared: v.declared, automated, actor: v.actor, reasons: v.reasons, top: v.routes.sort((a, b) => b[1] - a[1])[0]?.[0] });
       return false;
     });
     this.full = Math.max(5000, 2 * this.waiting.length);
   }
 
+  count(v) {
+    const t = this.totals;
+    t.visits++;
+    if (v.score !== null) t.compared = true;
+    if (v.declared) t.declared += v.n;
+    if (!v.automated) return;
+    for (const r of v.reasons) t.behaviors[r.name] = (t.behaviors[r.name] ?? 0) + 1;
+    if (v.declared) return;
+    t.disguised += v.n;
+    this.disguised.push(v);
+    if (this.disguised.length > 500) this.disguised = this.busiest(50);
+  }
+
+  busiest(n) {
+    return this.disguised.sort((a, b) => b.n - a.n).slice(0, n);
+  }
+
   finish({ hide = true } = {}) {
     for (const [k, v] of [...this.visitors]) this.close(k, v);
     this.judge(true);
-    const sum = (f) => this.done.reduce((a, v) => a + (f(v) ? v.n : 0), 0);
+    const t = this.totals;
     const address = (a) => {
       const ip = a.slice(0, a.indexOf("|"));
       return hide ? ip.replace(/(\d+)\.(\d+)$/, "x.x").replace(/(:[0-9a-f]*){4}$/i, ":x") : ip;
     };
     const routes = [...this.routes.values()].sort((a, b) => b.requests - a.requests).slice(0, 25).map((r) => ({ ...r, role: guessRole(r.method, r.shape) }));
-    const quiet = this.done.filter((v) => v.automated && !v.declared);
-    const tally = {};
-    for (const v of this.done) if (v.automated) for (const b of v.reasons) tally[b.name] = (tally[b.name] ?? 0) + 1;
     return {
       requests: this.read,
       unreadable: this.skipped,
       from: new Date(this.first).toISOString(),
       to: new Date(this.last).toISOString(),
-      sessions: this.done.length,
-      requests_from: { declared_bots: sum((v) => v.declared), disguised_bots: sum((v) => v.automated && !v.declared), everyone_else: sum((v) => !v.declared && !v.automated) },
+      sessions: t.visits,
+      requests_from: { declared_bots: t.declared, disguised_bots: t.disguised, everyone_else: this.read - t.declared - t.disguised },
       page_requests: this.pages,
       page_requests_with_shared_answers: this.distinct,
       refresh: this.refresh,
-      compared: this.done.some((v) => v.score !== null), // false when there were too few visitors to say what is usual
-      behaviors: tally,
+      compared: t.compared, // false when there were too few visitors to say what is usual
+      behaviors: t.behaviors,
       routes,
-      disguised: quiet.sort((a, b) => b.n - a.n).slice(0, 20).map((v) => ({ address: address(v.actor), requests: v.n, score: Math.round(v.score * 1000) / 1000, route: v.top, reasons: v.reasons.map((r) => r.why) })),
+      disguised: this.busiest(20).map((v) => ({ address: address(v.actor), requests: v.n, score: Math.round(v.score * 1000) / 1000, route: v.top, reasons: v.reasons.map((r) => r.why) })),
       policy: { mode: "watch", routes: toRoutes(routes) },
     };
   }

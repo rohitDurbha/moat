@@ -32,3 +32,10 @@ test("the audit counts what shared answers would save and hides addresses", () =
   assert.equal(r.policy.routes[0].match, "GET /showtimes/*/seats");
   assert.ok(!JSON.stringify(r).includes("203.0.113.77"));
 });
+
+test("a JSON log from Nginx with the whole request in one field", () => {
+  for (const time of ['"time":1700000000.5', '"msec":"1700000000.500"', '"time_iso8601":"2023-11-14T22:13:20.500Z"']) {
+    const r = parseLine(`{${time},"remote_addr":"10.1.1.1","request":"POST /p/1?a=b HTTP/1.1","status":"201","http_referer":"","http_user_agent":"x"}`);
+    assert.deepEqual([r.t, r.method, r.path, r.query, r.status, r.actor], [1700000000500, "POST", "/p/1", "a=b", 201, "10.1.1.1|x"]);
+  }
+});
