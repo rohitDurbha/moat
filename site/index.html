@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moat, fair access for busy websites</title>
+<meta name="description" content="Moat is an open source shield for sites that bots watch all day. Refreshing faster stops helping, and nobody has to prove they are human.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='9' fill='none' stroke='%238fcfea' stroke-width='5'/%3E%3Crect x='12' y='12' width='8' height='8' rx='4'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="name" href="#"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect x="3" y="3" width="26" height="26" rx="9" fill="none" stroke="var(--water)" stroke-width="5"/><rect x="12" y="12" width="8" height="8" rx="4"/></svg>Moat</a>
+  <nav><a href="#log">Check a log</a><a href="#install">Install</a><a href="https://github.com/rohitDurbha/moat">GitHub</a></nav>
+</header>
+
+<main>
+<section class="hero">
+  <h1>Refreshing a site every second should not win you the last seat</h1>
+  <p class="lead">Moat stands in front of a booking page, a shop or a job board. Everyone gets the same answer at the same moment, and a busy release is settled by a draw. Bots lose their head start, and visitors never have to prove they are human.</p>
+</section>
+
+<section class="demo" aria-label="Simulation">
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <p class="story" id="story"></p>
+  <div class="sides">
+    <figure class="side" id="bare"><figcaption>Without Moat</figcaption><div class="shore"><div class="grid" role="img"></div></div><p class="score"></p><p class="load"></p></figure>
+    <figure class="side moated" id="moat"><figcaption>With Moat</figcaption><div class="shore"><div class="grid" role="img"></div></div><p class="score"></p><p class="load"></p></figure>
+  </div>
+  <div class="controls">
+    <ul class="key"><li><i class="dot p1"></i><i class="dot p2"></i><i class="dot p3"></i>People</li><li><i class="dot bot"></i>Bots</li></ul>
+    <label>People <output id="people-n"></output><input type="range" id="people"></label>
+    <label>Bot accounts <output id="bots-n"></output><input type="range" id="bots"></label>
+    <button id="again">Play again</button>
+  </div>
+  <p class="note">This is a simulation with a made-up crowd, and it runs the real Moat code in your browser. Add more bot accounts and you will see the honest limit, which is that a draw gives each account the same chance. Moat removes the reward for speed, and the limits for each account handle the rest.</p>
+</section>
+
+<section class="fits">
+  <h2>The same problem shows up in many places</h2>
+  <p>A policy file tells Moat which addresses matter on your site, so one engine covers all of these. Each row has a ready policy to start from.</p>
+  <div class="rows" id="rows"></div>
+</section>
+
+<section class="found" id="results" hidden>
+  <h2>How often it recognises a bot</h2>
+  <div id="results-body"></div>
+</section>
+
+<section class="log" id="log">
+  <h2>See what bots cost you before you install anything</h2>
+  <p>Choose an access log from your server. It is read inside this tab and never sent anywhere, so you can switch off your connection first if you like.</p>
+  <div class="drop" id="drop">
+    <label class="button" for="file">Choose a log file</label><input type="file" id="file" accept=".log,.txt,.gz,.json,.jsonl">
+    <button class="plain" id="sample">Use a made-up cinema log</button>
+    <p id="drop-state" role="status">Apache, Nginx, Caddy, Cloudflare and JSON logs work, including .gz files.</p>
+  </div>
+  <div id="report" hidden></div>
+</section>
+
+<section class="install" id="install">
+  <h2>Put it in front of your site</h2>
+  <p>Moat starts in watch mode, where it changes nothing and only records what it would have done. You switch it to act mode once the record looks right to you.</p>
+  <div class="ways">
+    <div><h3>Any site, as a proxy</h3><pre><code>npx github:rohitDurbha/moat proxy \
+  --to http://localhost:3000 \
+  --policy policy.json</code></pre></div>
+    <div><h3>Any site, with Docker</h3><pre><code>docker run -p 8080:8080 \
+  -v ./policy.json:/policy.json \
+  ghcr.io/rohitdurbha/moat \
+  proxy --to http://app:3000 \
+  --policy /policy.json</code></pre></div>
+    <div><h3>Inside a Node app</h3><pre><code>npm i github:rohitDurbha/moat
+
+import { middleware }
+  from "@rohitdurbha/moat/node";
+
+app.use(middleware(new Moat(policy)));</code></pre></div>
+  </div>
+</section>
+
+<section class="limits">
+  <h2>What it cannot do</h2>
+  <ul>
+    <li>Someone with a thousand real accounts still holds a thousand tickets in the draw. Moat works best where an account costs something, such as a verified phone or a licence number.</li>
+    <li>A patient bot that browses exactly like a person is rarely recognised. The shared answers and the draw still apply to it, which is why the model never turns anyone away on its own.</li>
+    <li>People wait a few seconds longer during a busy release, because a draw needs time to collect entries.</li>
+    <li>It is not protection against a flood of traffic, so keep the network shield you already have.</li>
+  </ul>
+</section>
+</main>
+
+<footer><p>Moat is open source under Apache 2.0 and built by <a href="https://github.com/rohitDurbha">Rohit Durbha</a>. The text is set in Atkinson Hyperlegible Next.</p></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

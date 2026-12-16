@@ -124,7 +124,7 @@ export async function play(scene, { people = scene.people, bots = scene.bots, mo
     ...Array.from({ length: people }, (_, i) => ({ who: "person " + (i + 1), bot: false })),
     ...Array.from({ length: bots }, (_, i) => ({ who: "bot " + (i + 1), bot: true })),
   ];
-  const end = scene.kind === "sale" ? 240 : scene.kind === "freed" ? 10800 : 28800;
+  const end = scene.kind === "sale" ? 240 : scene.kind === "freed" ? 7200 : 28800;
 
   async function want(who, path, tried) {
     const a = await ask(who, "POST", path);

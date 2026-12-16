@@ -1,0 +1,42 @@
+{
+  "name": "Cinema seats",
+  "mode": "watch",
+  "identity": [
+    "cookie:session",
+    "address"
+  ],
+  "personal": [
+    "authorization",
+    "cookie:session"
+  ],
+  "routes": [
+    {
+      "match": "GET /showtimes/:show/seats",
+      "role": "availability",
+      "refresh": 10
+    },
+    {
+      "match": "GET /showtimes/**",
+      "role": "availability",
+      "refresh": 15
+    },
+    {
+      "match": "POST /showtimes/:show/hold",
+      "role": "hold",
+      "perVisitor": 2,
+      "lifetime": 480
+    },
+    {
+      "match": "POST /showtimes/:show/book",
+      "role": "claim",
+      "key": "show",
+      "draw": 20,
+      "winners": 40,
+      "pass": 180
+    },
+    {
+      "match": "POST /login",
+      "role": "login"
+    }
+  ]
+}

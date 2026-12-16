@@ -1,0 +1,8 @@
+{
+  "name": "moat",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  "vars": { "SITE": "https://your-site.example" },
+  "durable_objects": { "bindings": [{ "name": "GATE", "class_name": "Gate" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Gate"] }]
+}
