@@ -28,8 +28,16 @@ export async function freeModels(get = fetch) {
   return PREFERRED.filter((id) => free.includes(id));
 }
 
-export async function askModel(routes, { key, model, get = fetch, timeout = 120000 }) {
+export async function askModel(routes, options) {
+  const { model } = options;
   if (!model.endsWith(":free")) throw new Error(`${model} is not a free model`);
+  const roles = [];
+  for (let i = 0; i < routes.length; i += 25) roles.push(...(await askOnce(routes.slice(i, i + 25), options)));
+  return roles;
+}
+
+/** Free models are often busy, so a busy answer is tried again twice after a pause. */
+async function askOnce(routes, { key, model, get = fetch, timeout = 90000, pause = 20000 }, tries = 3) {
   const r = await get(`${API}/chat/completions`, {
     method: "POST",
     signal: AbortSignal.timeout(timeout),
@@ -42,6 +50,10 @@ export async function askModel(routes, { key, model, get = fetch, timeout = 1200
       messages: [{ role: "system", content: GUIDE }, { role: "user", content: routes.map((x, i) => `${i + 1}. ${x}`).join("\n") }],
     }),
   });
+  if (r.status === 429 && tries > 1) {
+    await new Promise((done) => setTimeout(done, pause));
+    return askOnce(routes, { key, model, get, timeout, pause }, tries - 1);
+  }
   if (!r.ok) throw new Error(`${model} answered ${r.status}`);
   const text = (await r.json()).choices?.[0]?.message?.content ?? "";
   const found = /\{[\s\S]*\}/.exec(text.replace(/<think>[\s\S]*?<\/think>/g, ""));
