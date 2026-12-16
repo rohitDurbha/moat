@@ -14,6 +14,6 @@ export const ok = (body = "fine", headers = {}) => async () => ({ status: 200, h
 /** A stand-in model that calls a visitor automated when more than half of the requests had no referrer. */
 export const fakeModel = {
   thresholds: { careful: 0.5 },
-  usual: () => ({ ready: () => true, wants: () => false, rank: (_, x) => x }),
+  usual: () => ({ ready: () => true, wants: () => false, compare: (_, x) => x }),
   score: (x) => (x[FEATURES.indexOf("no_referrer")] > 0.5 ? 0.9 : 0.1),
 };

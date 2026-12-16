@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Model } from "../src/model.js";
-import { rankAll } from "../src/usual.js";
+import { withRanks } from "../src/usual.js";
 import { Audit } from "../src/audit.js";
 import { sampleLog } from "../site/sample-log.js";
 
@@ -13,7 +13,7 @@ test("the score here is the score from training", () => {
   const { knots, samples } = read("fixtures/model-samples.json");
   const ref = knots.map((k) => k && Float32Array.from(k));
   for (const { x, score } of samples) {
-    const got = model.score(rankAll(Float32Array.from(x, (v) => v ?? NaN), ref));
+    const got = model.score(withRanks(Float32Array.from(x, (v) => v ?? NaN), ref));
     assert.ok(Math.abs(got - score) < 1e-3, `${got} and ${score}`);
   }
 });
@@ -45,9 +45,10 @@ test("what was learned survives being saved", () => {
   const audit = new Audit({ model });
   for (const line of sampleLog()) audit.line(line);
   audit.finish();
+  for (const g of audit.usual.groups) g.built = 0; // compare with everyone met so far
   const again = model.usual().restore(JSON.parse(JSON.stringify(audit.usual)));
   const x = audit.usual.groups[1].rows[0], full = new Float64Array(60).fill(NaN);
   audit.usual.columns.forEach((c, i) => (full[c] = x[i]));
-  const a = again.rank(20, full), b = audit.usual.rank(20, full);
-  a.forEach((v, i) => assert.ok(Object.is(v, b[i]) || Math.abs(v - b[i]) < 0.03));
+  const a = again.compare(20, full), b = audit.usual.compare(20, full);
+  a.forEach((v, i) => assert.ok(Object.is(v, b[i]) || Math.abs(v - b[i]) < 1e-9));
 });

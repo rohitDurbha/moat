@@ -154,7 +154,7 @@ for (const [type, on] of [["dragover", true], ["dragleave", false], ["drop", fal
 reader.onmessage = ({ data }) => {
   if (data.progress !== undefined) return say(`Read ${Math.round(data.progress * 100)}% of the file`);
   if (data.error) return say(data.error);
-  const r = data.report, q = r.requests_from, pct = (a, b) => ((100 * a) / Math.max(1, b)).toFixed(a / b < 0.1 ? 1 : 0) + "%";
+  const r = data.report, q = r.requests_from, pct = (a, b) => (a ? "" : "0%") || ((100 * a) / Math.max(1, b)).toFixed(a / b < 0.1 ? 1 : 0) + "%";
   say(`Read ${num(r.requests)} requests${r.unreadable ? ` and skipped ${num(r.unreadable)} lines that could not be read` : ""}.`);
   const box = $("report");
   const parts = [["people", "Everyone else", q.everyone_else], ["said", "Bots that say so", q.declared_bots], ["quiet", "Bots that look like people", q.disguised_bots]];
@@ -169,8 +169,8 @@ reader.onmessage = ({ data }) => {
   }
   who.append(el("h3", "Who sent the requests"), Object.assign(split, { style: "margin-top:12px" }), list);
   const saved = r.page_requests - r.page_requests_with_shared_answers;
-  const table = (title, heads, rows) => {
-    const d = el("div"), w = el("div", undefined, "scroll"), t = el("table"), h = el("tr");
+  const table = (title, heads, rows, cls) => {
+    const d = el("div"), w = el("div", undefined, "scroll"), t = el("table", undefined, cls), h = el("tr");
     for (const [name, n] of heads) h.append(el("th", name, n ? "n" : ""));
     t.append(h);
     for (const cells of rows) {
@@ -187,7 +187,7 @@ reader.onmessage = ({ data }) => {
     el("p", `Sharing each answer for ${r.refresh} seconds would have spared your site ${num(saved)} of ${num(r.page_requests)} page requests, which is ${pct(saved, r.page_requests)}.`, "big"),
     table("Busiest addresses", [["Address"], ["Requests", 1], ["From bots", 1]], r.routes.slice(0, 8).map((x) => [x.id, num(x.requests), pct(x.automated, x.requests)])),
   );
-  if (r.disguised.length) box.append(table("Visitors that look like people and act like bots", [["Network"], ["Requests", 1], ["What stood out"]], r.disguised.slice(0, 8).map((x) => [x.address, num(x.requests), x.reasons[0] ?? "An unusual mix of requests"])));
+  if (r.disguised.length) box.append(table("Visitors that look like people and act like bots", [["Network"], ["Requests", 1], ["What stood out"]], r.disguised.slice(0, 8).map((x) => [x.address, num(x.requests), x.reasons[0] ?? "An unusual mix of requests"]), "why"));
   const save = el("a", "Save a first policy from this log", "button");
   save.href = URL.createObjectURL(new Blob([JSON.stringify({ name: "my site", identity: ["cookie:session", "address"], ...r.policy }, null, 2)], { type: "application/json" }));
   save.download = "policy.json";

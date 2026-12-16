@@ -86,7 +86,7 @@ export class Moat {
     if (n >= 3 && (v.facts === null || total < v.checkedAt || total - v.checkedAt >= Math.max(1, n / 20))) {
       v.facts = describe(v.recent, this.sight);
       v.checkedAt = total;
-      v.score = this.usual?.ready(total) ? this.model.score(this.usual.rank(total, v.facts)) : null;
+      v.score = this.usual?.ready(total) ? this.model.score(this.usual.compare(total, v.facts)) : null;
     }
     const tally = { lapses: v.lapses.length, submits: v.submits.filter((t) => now - t < HOUR).length, failures: v.failures.length };
     const limit = this.model?.thresholds?.careful ?? 1;

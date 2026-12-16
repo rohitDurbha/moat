@@ -20,7 +20,7 @@ writeFileSync("docs/evaluation.md", `# How the model was trained and tested
 
 ## The short version
 
-The model looks at when a visitor opens pages and which pages they choose. It compares each visitor with the other visitors of the same site and answers one question, which is how unusual this visit would be for an ordinary person there.
+The model looks at when a visitor opens pages and which pages they choose. It compares each visitor with the other visitors of the same site and answers one question, which is how unusual this visit would be for an ordinary person.
 
 On a site that was never part of training, it recognised ${pct(low("watch_one"))} or more of the bots that watch one page and ${pct(low("pounce"))} or more of the bots that wait and then rush to book. It wrongly flagged ${pct(Math.min(a.full.false_alarms, b.full.false_alarms), 1)} to ${pct(Math.max(a.full.false_alarms, b.full.false_alarms), 1)} of ordinary visits on those two sites. It is poor at recognising a bot that follows links and pauses like a person, which is the reason that Moat never relies on recognition alone.
 
@@ -49,9 +49,12 @@ Some of the ordinary visits are surely bots that nobody labelled, so the last ro
 
 ### Why each visitor is compared with the same site
 
-${head(["Trained on one site, used on another", "Wrongly flagged at the library", "Wrongly flagged at the shop"])}
-| Same trees on raw numbers | ${pct(a.without_comparison.false_alarms, 1)} | ${pct(b.without_comparison.false_alarms, 1)} |
-| Compared with the site's own visitors | ${pct(a.full.false_alarms, 1)} | ${pct(b.full.false_alarms, 1)} |
+The model reads every number twice, once as it is and once as a rank among the visitors that the site has already met. Without the ranks, a limit that looks safe on one site can be far too loose on the next one. The study is a third site here, and neither version had seen it.
+
+${head(["Ordinary visits wrongly flagged", "Library", "Shop", "Study"])}
+${[["false_alarms_at_99", "loose limit of 0.99"], ["false_alarms", "strict limit of 0.999"]].flatMap(([k, name]) => [["Numbers only", "without_comparison", r.study_phase1_without_comparison], ["Numbers and ranks", "full", r.study_phase1_without_study]].map(([who, key, third]) => row([`${who}, ${name}`, pct(a[key][k], 1), pct(b[key][k], 1), pct(third[k], 1)]))).join("\n")}
+
+Moat uses the strict limit.
 
 ### When the conditions change
 

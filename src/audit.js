@@ -108,7 +108,7 @@ export class Audit {
   judge(last = false) {
     this.waiting = this.waiting.filter((v) => {
       if (this.model && !last && !v.looks.every(([total]) => this.usual.ready(total))) return true;
-      for (const [total, x] of v.looks) if (this.usual?.ready(total)) v.score = Math.max(v.score ?? 0, this.model.score(this.usual.rank(total, x)));
+      for (const [total, x] of v.looks) if (this.usual?.ready(total)) v.score = Math.max(v.score ?? 0, this.model.score(this.usual.compare(total, x)));
       const automated = v.declared || (v.score !== null && v.score >= this.model.thresholds.careful);
       if (automated) for (const [id, n] of v.routes) this.routes.get(id).automated += n;
       this.done.push({ ...v, automated, looks: undefined, routes: undefined, top: v.routes.sort((a, b) => b[1] - a[1])[0]?.[0] });

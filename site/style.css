@@ -57,7 +57,7 @@ main > section > h2 + p { margin-top: 16px; max-width: 64ch; }
 .dot.bot { --c: var(--ink); border-radius: 2px; }
 .note { margin-top: 24px; color: var(--soft); max-width: 70ch; font-size: 16px; }
 
-button, .button { font: inherit; font-weight: 650; cursor: pointer; border: 0; border-radius: 12px; padding: 12px 20px; background: var(--ink); color: #fff; display: inline-block; }
+button, .button { font: inherit; font-weight: 650; cursor: pointer; border: 0; border-radius: 12px; padding: 12px 20px; background: var(--ink); color: #fff; display: inline-block; text-decoration: none; }
 button.plain { background: none; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; padding-inline: 8px; }
 
 /* where it fits */
@@ -116,6 +116,9 @@ footer { border-top: 1px solid var(--line); padding: 28px var(--gutter) 40px; co
   .row { grid-template-columns: 1fr; padding: 20px 0; }
   .bar { grid-template-columns: 1fr 48px; } .bar b { grid-column: 1 / -1; }
   .key { flex-basis: 100%; } .controls label { max-width: none; flex: 1 1 130px; }
+  th, td { padding-right: 12px; } th:last-child, td:last-child { padding-right: 0; }
+  table.why tr { display: grid; grid-template-columns: 1fr auto; border-bottom: 1px solid #bcdcea; padding: 8px 0; } table.why th, table.why td { border: 0; padding: 0; } table.why tr > :last-child { grid-column: 1 / -1; } table.why tr:first-child > :last-child { display: none; }
+  td:first-child { word-break: break-word; }
   .load { font-size: 15px; min-height: 4em; } .score { min-height: 3.5em; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .grid i::after { transition: none; } }

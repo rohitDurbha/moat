@@ -1,18 +1,17 @@
 // Learns what is usual on one site. Two seconds between pages is odd on one site and ordinary on another,
-// so each number is replaced by its rank among the visitors that this site has already met.
+// so the model also reads the rank of each number among the visitors that this site has already met.
 // It needs no labels. A site that has met fewer than a hundred visitors gets no score at all.
 
 import { FEATURES } from "./features.js";
-
-const KNOTS = 101;
 
 export class Usual {
   /**
    * @param {{ at: number, from: number }[]} stages visitors are compared after `at` requests, for visits of `from` requests or more
    * @param {string[]} names the numbers that the model reads
+   * @param {number[]} points the shares of visitors at which a number is remembered, from 0 to 1
    */
-  constructor(stages, names, { keep = 2000, least = 100 } = {}) {
-    Object.assign(this, { stages, keep, least, columns: names.map((n) => FEATURES.indexOf(n)) });
+  constructor(stages, names, points, { keep = 2000, least = 100 } = {}) {
+    Object.assign(this, { stages, points, keep, least, columns: names.map((n) => FEATURES.indexOf(n)) });
     this.groups = stages.map(() => ({ rows: [], met: 0, built: 0, knots: null }));
   }
 
@@ -49,20 +48,19 @@ export class Usual {
     g.built = g.met;
     g.knots = this.columns.map((_, j) => {
       const s = Float32Array.from(g.rows.map((r) => r[j]).filter((v) => !Number.isNaN(v))).sort();
-      return s.length < 20 ? null : Float32Array.from({ length: KNOTS }, (_, i) => s[Math.round((i / (KNOTS - 1)) * (s.length - 1))]);
+      return s.length < 20 ? null : Float32Array.from(this.points, (p) => s[Math.round(p * (s.length - 1))]);
     });
     return g.knots;
   }
 
-  /** The numbers of one visitor as ranks from 0 to 1. */
-  rank(total, x) {
-    const knots = this.knots(this.groups[this.stage(total)]);
-    return rankAll(Float32Array.from(this.columns, (c) => x[c]), knots);
+  /** What the model reads for one visitor, which is each number followed by each rank from 0 to 1. */
+  compare(total, x) {
+    return withRanks(Float32Array.from(this.columns, (c) => x[c]), this.knots(this.groups[this.stage(total)]));
   }
 
   /** What has been learned, so that a restart does not lose it. */
   toJSON() {
-    return this.groups.map((g) => ({ met: g.met, rows: g.rows.map((r) => Array.from(r, (v) => (Number.isNaN(v) ? null : Number(v.toPrecision(6))))) }));
+    return this.groups.map((g) => ({ met: g.met, rows: g.rows.map((r) => Array.from(r, (v) => (Number.isNaN(v) ? null : Number(v.toPrecision(9))))) }));
   }
 
   restore(saved) {
@@ -71,12 +69,14 @@ export class Usual {
   }
 }
 
-export function rankAll(x, knots) {
-  return Float32Array.from(x, (v, j) => {
+export function withRanks(x, knots) {
+  const out = new Float32Array(2 * x.length).fill(NaN);
+  x.forEach((v, j) => {
+    out[j] = v;
     const s = knots[j];
-    if (!s || Number.isNaN(v)) return NaN;
-    return (find(s, v, false) + find(s, v, true)) / 2 / s.length;
+    if (s && !Number.isNaN(v)) out[x.length + j] = (find(s, v, false) + find(s, v, true)) / 2 / s.length;
   });
+  return out;
 }
 
 /** How many values in the sorted list are below v, or below and equal to v. */

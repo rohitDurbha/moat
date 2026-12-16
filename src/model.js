@@ -13,7 +13,7 @@ export class Model {
 
   /** Starts learning what is usual on one site. */
   usual(options) {
-    return new Usual(this.stages, this.features, options);
+    return new Usual(this.stages, this.features, this.knots, options);
   }
 
   /** Adds up the trees. */
@@ -33,7 +33,7 @@ export class Model {
 
   /**
    * From 0 to 1. A score of 0.99 means that one ordinary visit in a hundred looks this automated at some point.
-   * @param x ranks from Usual, in the order of `features`
+   * @param x what Usual.compare() gives
    */
   score(x) {
     const { raws: r, tails } = this, raw = this.raw(x), n = r.length - 1, log = Math.log;

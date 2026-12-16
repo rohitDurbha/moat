@@ -1,6 +1,6 @@
 // Says in plain words what a visitor is doing. The model gives a number, this gives the reason.
 
-import { FEATURES } from "./features.js";
+import { FEATURES, WINDOW } from "./features.js";
 
 const DECLARED = /bot\b|bot[\/;_-]|crawl|spider|slurp|facebookexternalhit|whatsapp|telegram|monitor|uptime|pingdom|curl|wget|python|okhttp|go-http|httpclient|scrapy|headless/i;
 
@@ -30,7 +30,7 @@ export function explain(x, tally = {}) {
     const gap = back(x[at.beat_gap]);
     out.push({
       name: "watcher",
-      why: `Asked for one page ${Math.round(top)} times, about every ${time(gap)}${x[at.beat_cv] < 0.15 ? ", like clockwork" : ""}`,
+      why: `${top > 0.9 * WINDOW ? "Keeps asking for one page" : `Asked for one page ${Math.round(top)} times`}, about every ${time(gap)}${x[at.beat_cv] < 0.15 ? ", like clockwork" : ""}`,
     });
   }
   if (pages >= 25 && x[at.distinct_pages] > 0.8 && x[at.top_shape_share] > 0.7) {
