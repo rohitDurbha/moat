@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { createReadStream, existsSync, readFileSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { createGunzip } from "node:zlib";
 import { parseArgs } from "node:util";
@@ -19,6 +19,8 @@ const HELP = `Moat takes the speed advantage away from bots.
 
   --act        let the proxy act. Without it, it only records what it would have done
   --refresh n  seconds that an answer is shared for in the audit (10)
+  --remember f keep what is usual on your site in the file f, so that a restart does not lose it.
+               The audit can write this file and the proxy can start from it. It holds no addresses.
   --json       print the full audit as JSON
   --ai         let a free language model name the routes in \`suggest\`. It is sent route names such as
                "GET /showtimes/:n/seats" and nothing else. Needs OPENROUTER_API_KEY, and only models
@@ -30,7 +32,7 @@ const { values: o, positionals: [command, file] } = parseArgs({
   allowPositionals: true,
   options: {
     to: { type: "string" }, policy: { type: "string" }, port: { type: "string", default: "8080" }, act: { type: "boolean" },
-    refresh: { type: "string", default: "10" }, json: { type: "boolean" }, ai: { type: "boolean" }, help: { type: "boolean", short: "h" }, "show-addresses": { type: "boolean" },
+    refresh: { type: "string", default: "10" }, json: { type: "boolean" }, ai: { type: "boolean" }, remember: { type: "string" }, help: { type: "boolean", short: "h" }, "show-addresses": { type: "boolean" },
   },
 });
 
@@ -41,7 +43,9 @@ async function audit() {
   if (file.endsWith(".gz")) s = s.pipe(createGunzip());
   for await (const l of createInterface({ input: s, crlfDelay: Infinity })) a.line(l);
   if (!a.read) fail("None of the lines could be read. Apache, Nginx, Caddy, Cloudflare and JSON logs are understood.");
-  return a.finish({ hide: !o["show-addresses"] });
+  const report = a.finish({ hide: !o["show-addresses"] });
+  if (o.remember) writeFileSync(o.remember, JSON.stringify(a.usual));
+  return report;
 }
 
 function fail(message) {
@@ -65,6 +69,7 @@ else if (command === "audit") {
     console.log(`\nSharing each answer for ${r.refresh} seconds turns ${num(r.page_requests)} page requests into ${num(r.page_requests_with_shared_answers)}, ${pct(r.page_requests - r.page_requests_with_shared_answers, r.page_requests)} fewer.`);
     console.log("\nBusiest routes");
     for (const x of r.routes.slice(0, 10)) console.log(`  ${num(x.requests).padStart(9)}  ${pct(x.automated, x.requests).padStart(6)} automated  ${x.id}`);
+    if (!r.compared) console.log("\nThere are too few visitors in this log to tell disguised bots from people. A few days of traffic is usually enough.");
     if (r.disguised.length) console.log("\nBots that look like people");
     for (const x of r.disguised.slice(0, 10)) console.log(`  ${x.address.padEnd(18)} ${num(x.requests).padStart(7)}  ${x.reasons[0] ?? "Unusual mix of requests"}`);
     console.log("\nRun again with --json for everything, or `moat suggest` for a first policy.");
@@ -87,7 +92,13 @@ else if (command === "audit") {
   if (o.act) policy.mode = "act";
   const moat = new Moat(policy, {
     model: model(),
+    remembered: o.remember && existsSync(o.remember) ? JSON.parse(readFileSync(o.remember)) : null,
     onDecision: (d) => d.action !== "pass" && console.log(JSON.stringify({ t: new Date(d.t).toISOString(), action: d.action, acting: d.acting, route: `${d.method} ${d.path}`, score: d.score && Math.round(d.score * 1000) / 1000, why: d.why ?? d.reasons[0]?.why })),
   });
+  if (o.remember) {
+    const save = () => writeFileSync(o.remember, JSON.stringify(moat.usual));
+    setInterval(save, 300000).unref();
+    for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => (save(), process.exit(0)));
+  }
   proxy(moat, o.to).listen(Number(o.port), () => console.error(`Moat is on port ${o.port} in front of ${o.to}, mode "${moat.policy.mode}"`));
 } else fail(HELP);

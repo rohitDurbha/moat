@@ -2,10 +2,9 @@
 // It runs wherever the log is, in a terminal or in a browser tab, and sends nothing anywhere.
 
 import { Visitor, Sight, describe, kindOf, shapeOf, IDLE } from "./features.js";
-import { explain } from "./behaviours.js";
+import { explain, saysBot } from "./behaviours.js";
 import { parseLine } from "./logs.js";
 
-const DECLARED = /bot\b|bot[\/;_-]|crawl|spider|slurp|facebookexternalhit|whatsapp|telegram|monitor|uptime|pingdom|curl|wget|python|okhttp|go-http|httpclient|scrapy|headless/i;
 const ACTION = [
   [/log-?in|sign-?in|auth|session|password|voucher|coupon|gift-?card/i, "login"],
   [/hold|reserve|cart|basket|lock|seat-?select/i, "hold"],
@@ -31,6 +30,9 @@ export class Audit {
   constructor({ model = null, refresh = 10 } = {}) {
     Object.assign(this, { model, refresh, visitors: new Map(), read: 0, skipped: 0, first: Infinity, last: -Infinity });
     this.sight = new Sight();
+    this.usual = model ? model.usual({ keep: 4000 }) : null;
+    this.full = 5000;
+    this.waiting = []; // visits that ended before enough others had been seen to compare them with
     this.routes = new Map();
     this.beats = new Map(); // address -> last beat seen
     this.distinct = 0; // answers the site would have made if every answer lived `refresh` seconds
@@ -57,13 +59,18 @@ export class Audit {
       v = undefined;
     }
     if (!v) {
-      v = { actor: r.actor, agent: r.agent, recent: new Visitor(), top: new Map(), n: 0, peak: 0, from: r.t };
+      v = { actor: r.actor, agent: r.agent, recent: new Visitor(), top: new Map(), n: 0, looks: [], from: r.t };
       this.visitors.set(r.actor, v);
     }
     v.recent.add(r);
     v.n++;
     if (v.recent.total === Sight.AFTER) this.sight.note(v.recent);
-    if (this.model && (v.n === 5 || v.n === 20 || v.n % 50 === 0)) v.peak = Math.max(v.peak, this.model.score(describe(v.recent, this.sight)));
+    const total = v.recent.total;
+    if (this.model && (total === 5 || total === 20 || total === 60 || total % 100 === 0)) {
+      const x = describe(v.recent, this.sight);
+      if (this.usual.wants(total) && !saysBot(r.agent)) this.usual.note(total, x);
+      if (v.looks.length < 12) v.looks.push([total, x]);
+    }
     const kind = kindOf(r.path);
     if (kind === "page" || kind === "call") {
       this.pages++;
@@ -87,19 +94,32 @@ export class Audit {
   close(key, v) {
     this.visitors.delete(key);
     if (v.recent.length < 3) {
-      this.done.push({ n: v.n, score: null, small: true, declared: DECLARED.test(v.agent) });
+      this.done.push({ n: v.n, score: null, small: true, declared: saysBot(v.agent) });
       return;
     }
     const x = describe(v.recent, this.sight);
-    const score = this.model ? Math.max(v.peak, this.model.score(x)) : null;
-    const declared = DECLARED.test(v.agent);
-    const automated = declared || (score !== null && score >= this.model.thresholds.careful);
-    if (automated) for (const [id, n] of v.top) this.routes.get(id).automated += n;
-    this.done.push({ n: v.n, score, declared, automated, actor: v.actor, agent: v.agent, from: v.from, to: v.recent.last, reasons: explain(x), top: [...v.top].sort((a, b) => b[1] - a[1])[0]?.[0] });
+    v.looks.push([v.recent.total, x]);
+    const visit = { n: v.n, score: null, declared: saysBot(v.agent), actor: v.actor, reasons: explain(x), routes: [...v.top], looks: v.looks };
+    this.waiting.push(visit);
+    if (this.waiting.length >= this.full) this.judge();
+  }
+
+  /** Scores the visits that have ended, as soon as there are enough others to compare them with. */
+  judge(last = false) {
+    this.waiting = this.waiting.filter((v) => {
+      if (this.model && !last && !v.looks.every(([total]) => this.usual.ready(total))) return true;
+      for (const [total, x] of v.looks) if (this.usual?.ready(total)) v.score = Math.max(v.score ?? 0, this.model.score(this.usual.rank(total, x)));
+      const automated = v.declared || (v.score !== null && v.score >= this.model.thresholds.careful);
+      if (automated) for (const [id, n] of v.routes) this.routes.get(id).automated += n;
+      this.done.push({ ...v, automated, looks: undefined, routes: undefined, top: v.routes.sort((a, b) => b[1] - a[1])[0]?.[0] });
+      return false;
+    });
+    this.full = Math.max(5000, 2 * this.waiting.length);
   }
 
   finish({ hide = true } = {}) {
     for (const [k, v] of [...this.visitors]) this.close(k, v);
+    this.judge(true);
     const sum = (f) => this.done.reduce((a, v) => a + (f(v) ? v.n : 0), 0);
     const address = (a) => {
       const ip = a.slice(0, a.indexOf("|"));
@@ -119,6 +139,7 @@ export class Audit {
       page_requests: this.pages,
       page_requests_with_shared_answers: this.distinct,
       refresh: this.refresh,
+      compared: this.done.some((v) => v.score !== null), // false when there were too few visitors to say what is usual
       behaviours: tally,
       routes,
       disguised: quiet.sort((a, b) => b.n - a.n).slice(0, 20).map((v) => ({ address: address(v.actor), requests: v.n, score: Math.round(v.score * 1000) / 1000, route: v.top, reasons: v.reasons.map((r) => r.why) })),

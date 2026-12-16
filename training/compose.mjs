@@ -156,7 +156,7 @@ const REFERRERS = {
 /** Turns a plan into requests. `style` is how much of a page the bot loads. */
 export function play(plan, r, pages, start) {
   const steps = PLANS[plan](r, pages).filter((s) => s.load);
-  const style = r.pick(["browser", "browser", "cached", "cached", "light"]);
+  const style = r.pick(["browser", "cached", "light"]);
   const refer = REFERRERS[r.pick(["none", "none", "kept", "self", "home"])];
   const seen = new Set();
   const rows = [];

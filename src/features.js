@@ -79,6 +79,7 @@ export class Visitor {
     if (this.last !== null && r.t - this.last > IDLE) {
       this.items = [];
       this.first = null;
+      this.total = 0;
     }
     this.last = Math.max(this.last ?? r.t, r.t);
     this.first ??= r.t;

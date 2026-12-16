@@ -2,6 +2,11 @@
 
 import { FEATURES } from "./features.js";
 
+const DECLARED = /bot\b|bot[\/;_-]|crawl|spider|slurp|facebookexternalhit|whatsapp|telegram|monitor|uptime|pingdom|curl|wget|python|okhttp|go-http|httpclient|scrapy|headless/i;
+
+/** True for robots that give their name. Only used to count them apart, since a name is easy to change. */
+export const saysBot = (agent) => DECLARED.test(agent ?? "");
+
 const at = Object.fromEntries(FEATURES.map((f, i) => [f, i]));
 const back = (x) => Math.expm1(x);
 const time = (s) => (s < 90 ? `${Math.max(1, Math.round(s))} seconds` : s < 5400 ? `${Math.round(s / 60)} minutes` : `${Math.round(s / 3600)} hours`);

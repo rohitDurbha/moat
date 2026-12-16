@@ -1,3 +1,85 @@
 # Moat
 
-Work in progress.
+Some sites are watched all day by bots that people build for themselves. A bot asks a cinema for its seat map every second and books the moment a seat comes back. Another one takes every cancelled tennis court, or sends a thousand job applications before lunch. Most defences try to work out which visitors are bots, and everyone else ends up clicking on pictures of traffic lights.
+
+Moat starts from a different question, which is what a bot gains by being fast. It stands in front of your site and takes that gain away.
+
+* **Everyone gets the same answer at the same moment.** The seat map is renewed every few seconds for all visitors together, so asking a thousand times shows nothing new and costs your server nothing.
+* **A contested place goes to a draw.** When several people want the same thing, Moat collects requests for a short while and picks at random. Anyone can check the result afterwards.
+* **Each account has sensible limits.** This covers unpaid holds, repeated forms and failed logins.
+* **You can see who is watching.** A small model compares each visitor with the others on your site and explains in plain words what stood out. It never turns anyone away by itself.
+
+Nobody has to solve a puzzle. [Try the live demo](https://rohitdurbha.github.io/moat/), where the real code runs in your browser against a made-up crowd.
+
+## See whether you have the problem
+
+Moat can read an access log that you already have. It runs on your own machine and sends nothing anywhere.
+
+```
+npx github:rohitDurbha/moat audit access.log
+```
+
+It reports how many requests came from bots that say so, how many came from bots that look like people, which addresses they care about, and how much work shared answers would have saved. The [website](https://rohitdurbha.github.io/moat/#log) does the same inside a browser tab.
+
+## Put it in front of your site
+
+```
+npx github:rohitDurbha/moat suggest access.log > policy.json
+npx github:rohitDurbha/moat proxy --to http://localhost:3000 --policy policy.json
+```
+
+Moat begins in watch mode. It changes nothing and writes down what it would have done. When you are happy with the record, add `--act`.
+
+There is also a container image, a middleware for Node and a Worker for Cloudflare, and none of them needs a payment card. [docs/deploy.md](docs/deploy.md) walks through each one.
+
+## One engine for many kinds of sites
+
+Moat knows nothing about cinemas or job boards. A small policy file says which addresses matter and what role each of them plays, and there is a ready one for each of these.
+
+| Where | What bots do there | Policy |
+| --- | --- | --- |
+| Cinemas and events | Watch the seat map and grab returned seats | [cinema](presets/cinema.json) |
+| Tennis courts and tee times | Take every good cancellation | [courts](presets/courts.json) |
+| Driving tests, visas and clinics | Collect free appointments and resell them | [appointments](presets/appointments.json) |
+| Restaurants | Reserve tables that nobody will sit at | [restaurants](presets/restaurants.json) |
+| Limited releases | Empty the stock in the first second | [drops](presets/drops.json) |
+| Job boards | Send applications by the hundred | [jobs](presets/jobs.json) |
+| Travel | Search fares without pause and hold seats | [travel](presets/travel.json) |
+| Class registration | Wait for a place in a full class | [classes](presets/classes.json) |
+| Archives and publishers | Copy every page until the server struggles | [archive](presets/archive.json) |
+
+[docs/policies.md](docs/policies.md) explains how to write your own.
+
+## Watch it work
+
+```
+git clone https://github.com/rohitDurbha/moat && cd moat && npm run demo
+```
+
+Forty people and eight bots try to book ten seats over real HTTP, first on a plain site and then on the same site behind Moat. There is nothing to install, and it takes about twenty seconds. One run on my machine looked like this.
+
+```
+On its own     people got 2 of 10 seats, bots got 8, and the site drew the seat map 354 times
+Behind Moat    people got 9 of 10 seats, bots got 1, and the site drew the seat map 7 times
+```
+
+## How good is the model?
+
+RESULTS
+
+[docs/evaluation.md](docs/evaluation.md) has every number, including the bad ones.
+
+## What it cannot do
+
+* Somebody with a thousand real accounts still holds a thousand tickets in a draw. Moat works best where an account costs something, such as a verified phone or a licence number.
+* It cannot stop a booking from being resold. Put a name on the booking if resale is your problem.
+* It keeps its state in memory, so one running copy should see all the traffic for a site.
+* It is not a shield against floods of traffic, so keep the network protection you have.
+
+Waiting rooms, bot detection and lotteries all existed before Moat. [docs/alternatives.md](docs/alternatives.md) compares them fairly and says when you should choose something else.
+
+## Credits
+
+The draw follows an idea from [a paper by Hakimov, Heller, Kübler and Kurino](https://www.aeaweb.org/doi/10.1257/aer.20191204) about booking systems that scalpers cannot profit from. The model was trained on access logs shared by Elias Dabbas, by Athanasios Lagopoulos and Grigorios Tsoumakas (CC BY 4.0), and on the controlled study by Christos Iliou and colleagues.
+
+Moat is released under the Apache 2.0 licence. Built by [Rohit Durbha](https://github.com/rohitDurbha).

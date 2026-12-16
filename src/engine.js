@@ -1,7 +1,7 @@
 // Puts the parts together. One Moat protects one site.
 
 import { Visitor, Sight, describe, IDLE } from "./features.js";
-import { explain } from "./behaviours.js";
+import { explain, saysBot } from "./behaviours.js";
 import { definePolicy } from "./policy.js";
 import { Draw, checkDraw } from "./draw.js";
 import { SharedAnswers, LearnedKeys, keepable } from "./share.js";
@@ -26,11 +26,14 @@ export class Moat {
    * @param {object} policy see src/policy.js
    * @param {object} [options]
    * @param {import("./model.js").Model} [options.model] without it, only the counters and the fair rules are used
+   * @param {object} [options.remembered] what `moat.usual.toJSON()` gave before a restart
    * @param {() => number} [options.now]
    * @param {(event: object) => void} [options.onDecision]
    */
-  constructor(policy, { model = null, now = Date.now, onDecision = () => {}, maxVisitors = 50000 } = {}) {
+  constructor(policy, { model = null, remembered = null, now = Date.now, onDecision = () => {}, maxVisitors = 50000 } = {}) {
     Object.assign(this, { policy: definePolicy(policy), model, now, onDecision, maxVisitors });
+    this.usual = model ? model.usual() : null; // learns what is usual on this site
+    if (remembered) this.usual?.restore(remembered);
     this.visitors = new Map();
     this.draws = new Map(); // key -> Draw that is open or being served
     this.past = new Map(); // draw id -> Draw, for the public record
@@ -79,10 +82,11 @@ export class Moat {
     v.failures = last(v.failures, HOUR);
     const n = v.recent.length;
     // A new visitor is measured on every request, a busy one on about every tenth.
-    if (n >= 3 && (v.facts === null || v.recent.total - v.checkedAt >= Math.max(1, n / 20))) {
+    const total = v.recent.total;
+    if (n >= 3 && (v.facts === null || total < v.checkedAt || total - v.checkedAt >= Math.max(1, n / 20))) {
       v.facts = describe(v.recent, this.sight);
-      v.checkedAt = v.recent.total;
-      if (this.model) v.score = this.model.score(v.facts);
+      v.checkedAt = total;
+      v.score = this.usual?.ready(total) ? this.model.score(this.usual.rank(total, v.facts)) : null;
     }
     const tally = { lapses: v.lapses.length, submits: v.submits.filter((t) => now - t < HOUR).length, failures: v.failures.length };
     const limit = this.model?.thresholds?.careful ?? 1;
@@ -226,6 +230,7 @@ export class Moat {
   after(req, answer, v, role, now) {
     v.recent.add({ t: now, method: req.method, path: req.path, query: req.query, status: answer.status, ref: req.headers.referer ?? "" });
     if (v.recent.total === Sight.AFTER) this.sight.note(v.recent);
+    if (this.usual?.wants(v.recent.total) && !saysBot(req.headers["user-agent"])) this.usual.note(v.recent.total, describe(v.recent, this.sight));
     const ok = answer.status < 400 && answer.status !== 202;
     if (role === "hold" && ok) v.holds.push(now);
     if (role === "claim" && ok) (v.holds.shift(), v.claims.push(now));

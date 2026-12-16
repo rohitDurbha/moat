@@ -15,7 +15,7 @@ export function* sampleLog() {
   const add = (t, ip, method, target, status, ref, agent) => rows.push([t, ip, method, target, status, ref, agent]);
   const home = "https://cinema.example";
 
-  for (let p = 0; p < 420; p++) {
+  for (let p = 0; p < 900; p++) {
     const ip = `203.0.${Math.floor(u() * 250)}.${1 + Math.floor(u() * 250)}`, agent = u() < 0.5 ? CHROME : IPHONE;
     let t = u() * 13000, ref = "-";
     const films = 1 + Math.floor(u() * 5);
