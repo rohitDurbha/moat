@@ -8,7 +8,7 @@ export const IDLE = 30 * 60 * 1000; // a visitor who returns after this long sta
 export const FEATURES = [
   "requests", "minutes", "per_minute", "visit_ratio",
   "gap_median", "gap_spread", "gap_cv", "gap_even", "gap_tail", "gap_floor", "gap_mix", "burst_max",
-  "page_share", "call_share", "image_share", "code_share", "extras_per_page",
+  "page_share", "image_share", "code_share", "extras_per_page",
   "no_referrer", "follows_links", "head_share", "post_share",
   "redirect_share", "miss_share", "fault_share", "unchanged_share",
   "distinct_pages", "top_page_share", "top_page_run", "returns", "beat_cv", "beat_even", "beat_gap",
@@ -110,8 +110,31 @@ function pathOfRef(ref) {
   return slash < 0 ? "/" : ref.slice(slash).split(/[?#]/)[0];
 }
 
+/**
+ * What this site's requests can show at all. Many sites serve images and scripts from another host, and some
+ * never record a referrer. A missing image then says nothing about a visitor, so the model is told it is unknown.
+ */
+export class Sight {
+  constructor() {
+    this.visitors = this.withAssets = this.withReferrer = 0;
+  }
+  /** Call once for each visitor, after a few of their requests. */
+  note(visitor) {
+    this.visitors++;
+    if (visitor.items.some((r) => r.kind === "image" || r.kind === "code")) this.withAssets++;
+    if (visitor.items.some((r) => r.ref && r.ref !== "-")) this.withReferrer++;
+  }
+  get assets() {
+    return this.withAssets > 0 && this.withAssets >= 0.1 * this.visitors;
+  }
+  get referrers() {
+    return this.withReferrer > 0 && this.withReferrer >= 0.1 * this.visitors;
+  }
+}
+Sight.AFTER = 5; // requests
+
 /** The numbers the model reads, in the order of FEATURES. Unknown values are NaN. */
-export function describe(visitor) {
+export function describe(visitor, view = { assets: true, referrers: true }) {
   const it = visitor.items;
   const n = it.length;
   const out = new Float64Array(FEATURES.length).fill(NaN);
@@ -161,13 +184,12 @@ export function describe(visitor) {
     per_minute: Math.log1p(n / (span / 60 + 1 / 6)),
     visit_ratio: starts.length / n,
     burst_max: Math.log1p(burstMax),
-    page_share: c.page / n,
-    call_share: c.call / n,
-    image_share: c.image / n,
-    code_share: c.code / n,
-    extras_per_page: Math.log1p((c.image + c.code) / Math.max(1, c.page)),
-    no_referrer: noRef / n,
-    follows_links: withRef ? follows / withRef : NaN,
+    page_share: (c.page + c.call) / n,
+    image_share: view.assets ? c.image / n : NaN,
+    code_share: view.assets ? c.code / n : NaN,
+    extras_per_page: view.assets ? Math.log1p((c.image + c.code) / Math.max(1, c.page + c.call)) : NaN,
+    no_referrer: view.referrers ? noRef / n : NaN,
+    follows_links: view.referrers && withRef ? follows / withRef : NaN,
     head_share: head / n,
     post_share: post / n,
     redirect_share: redirect / n,

@@ -1,0 +1,27 @@
+name: Train and test the model
+on:
+  push: { paths: [training/train.py, .github/workflows/train.yml] }
+  workflow_dispatch:
+    inputs: { final: { description: "Read phase 2 of the study (1) or not (0)", default: "0" } }
+  workflow_run: { workflows: [Prepare training data], types: [completed] }
+permissions: { contents: read, actions: read }
+concurrency: { group: train, cancel-in-progress: true }
+jobs:
+  train:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env: { GH_TOKEN: "${{ github.token }}", FINAL: "${{ inputs.final }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: pip install -q lightgbm==4.6.0 scikit-learn pandas
+      - run: |
+          RUN=$(gh run list --workflow prepare.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          gh run download "$RUN" && mv */*.csv.gz . && ls -la *.gz
+          python -u training/train.py
+      - uses: actions/upload-artifact@v5
+        with: { name: model, path: out }
+      - name: Print the files so that they can be copied into the repository
+        run: ls -la out && tar cz -C out . | base64 -w 4000 | sed 's/^/FILE /'

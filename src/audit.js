@@ -1,7 +1,7 @@
 // Reads a site's own access log and reports what automated visitors cost it and what Moat would change.
 // It runs wherever the log is, in a terminal or in a browser tab, and sends nothing anywhere.
 
-import { Visitor, describe, kindOf, shapeOf, IDLE } from "./features.js";
+import { Visitor, Sight, describe, kindOf, shapeOf, IDLE } from "./features.js";
 import { explain } from "./behaviours.js";
 import { parseLine } from "./logs.js";
 
@@ -30,6 +30,7 @@ export const toRoutes = (routes) =>
 export class Audit {
   constructor({ model = null, refresh = 10 } = {}) {
     Object.assign(this, { model, refresh, visitors: new Map(), read: 0, skipped: 0, first: Infinity, last: -Infinity });
+    this.sight = new Sight();
     this.routes = new Map();
     this.beats = new Map(); // address -> last beat seen
     this.distinct = 0; // answers the site would have made if every answer lived `refresh` seconds
@@ -61,7 +62,8 @@ export class Audit {
     }
     v.recent.add(r);
     v.n++;
-    if (this.model && (v.n === 5 || v.n === 20 || v.n % 50 === 0)) v.peak = Math.max(v.peak, this.model.score(describe(v.recent)));
+    if (v.recent.total === Sight.AFTER) this.sight.note(v.recent);
+    if (this.model && (v.n === 5 || v.n === 20 || v.n % 50 === 0)) v.peak = Math.max(v.peak, this.model.score(describe(v.recent, this.sight)));
     const kind = kindOf(r.path);
     if (kind === "page" || kind === "call") {
       this.pages++;
@@ -88,7 +90,7 @@ export class Audit {
       this.done.push({ n: v.n, score: null, small: true, declared: DECLARED.test(v.agent) });
       return;
     }
-    const x = describe(v.recent);
+    const x = describe(v.recent, this.sight);
     const score = this.model ? Math.max(v.peak, this.model.score(x)) : null;
     const declared = DECLARED.test(v.agent);
     const automated = declared || (score !== null && score >= this.model.thresholds.careful);

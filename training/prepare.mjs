@@ -5,7 +5,7 @@ import { createReadStream, createWriteStream, readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { createGzip, createGunzip } from "node:zlib";
 import { createHash } from "node:crypto";
-import { FEATURES, IDLE, Visitor, describe } from "../src/features.js";
+import { FEATURES, IDLE, Visitor, describe, kindOf } from "../src/features.js";
 import { parseLine, parseTime, splitTarget } from "../src/logs.js";
 import { PageLoads, PLANS, play, random } from "./compose.mjs";
 
@@ -24,33 +24,42 @@ const RENTED = /amazonaws|googleusercontent|compute|cloud|hosting|hosted|server|
 
 const gz = createGzip();
 gz.pipe(createWriteStream(output));
-const columns = ["source", "session", "group", "label", "kind", "at", "last", "total", ...FEATURES];
+const columns = ["source", "session", "group", "label", "kind", "view", "at", "last", "total", ...FEATURES];
 gz.write(columns.join(",") + "\n");
 const counts = {};
 const pages = new PageLoads();
 
+// Every session is written as the site saw it, and once more as a site with less to see would have recorded it.
+// "pages" leaves out images and scripts, as when they come from another host. "bare" has no referrers either.
+const VIEWS = {
+  full: { assets: true, referrers: true },
+  pages: { assets: false, referrers: true },
+  bare: { assets: false, referrers: false },
+};
+
 function emit(session) {
   // session: { id, group, label, kind, rows[] }
-  if (session.rows.length < 3) return;
-  const v = new Visitor();
-  const out = [];
-  let n = 0;
-  for (const r of session.rows) {
-    v.add(r);
-    if (v.length === 0) continue;
-    n = v.length;
-    if (STEPS.has(v.total) || r === session.rows[session.rows.length - 1]) out.push([v.total, describe(v)]);
-  }
-  if (n < 3) return;
-  const total = v.total;
-  const seen = new Set();
-  for (const [at, f] of out) {
-    if (seen.has(at)) continue;
-    seen.add(at);
-    const nums = Array.from(f, (x) => (Number.isNaN(x) ? "" : Math.round(x * 1e5) / 1e5));
-    gz.write([source, session.id, session.group, session.label, session.kind, at, at === total ? 1 : 0, total, ...nums].join(",") + "\n");
-  }
+  if (!write(session, session.rows, "full")) return;
   counts[session.kind] = (counts[session.kind] ?? 0) + 1;
+  const bare = parseInt(short(session.id).slice(0, 4), 16) % 3 === 0;
+  const rows = session.rows.filter((r) => !["image", "code"].includes(kindOf(r.path)));
+  write(session, bare ? rows.map((r) => ({ ...r, ref: "" })) : rows, bare ? "bare" : "pages");
+}
+
+function write(session, rows, view) {
+  if (rows.length < 3) return false;
+  const v = new Visitor();
+  const out = new Map();
+  for (const r of rows) {
+    v.add(r);
+    if (v.length && (STEPS.has(v.total) || r === rows[rows.length - 1])) out.set(v.total, describe(v, VIEWS[view]));
+  }
+  if (v.length < 3) return false;
+  for (const [at, f] of out) {
+    const nums = Array.from(f, (x) => (Number.isNaN(x) ? "" : Math.round(x * 1e5) / 1e5));
+    gz.write([source, session.id, session.group, session.label, session.kind, view, at, at === v.total ? 1 : 0, v.total, ...nums].join(",") + "\n");
+  }
+  return true;
 }
 
 /** Splits each visitor's requests into sessions and hands every finished session on. */
@@ -200,14 +209,14 @@ if (source === "shop") {
     }
   }
   console.log("left out", [...posts]);
-  const write = (id, rows) => {
+  const writeStudy = (id, rows) => {
     const { phase, who } = label.get(id);
     emit({ id: short(id), group: short(id.replace(/_\d+$/, "")), label: who === "human" ? 0 : 1, kind: `${phase}:${who}`, rows });
   };
   for (const [id, rows] of byId) {
     rows.sort((a, b) => a.t - b.t);
     if (label.has(id)) {
-      write(id, rows);
+      writeStudy(id, rows);
       continue;
     }
     // Phase 2 lists visits as <session>_0, <session>_1 and so on. A visit ends after half an hour without a request.
@@ -219,7 +228,7 @@ if (source === "shop") {
     }
     const listed = [...label.keys()].filter((k) => k.startsWith(id + "_")).length;
     if (listed !== visits.length) console.log("visits", visits.length, "listed", listed);
-    visits.forEach((v, i) => label.has(`${id}_${i}`) && write(`${id}_${i}`, v));
+    visits.forEach((v, i) => label.has(`${id}_${i}`) && writeStudy(`${id}_${i}`, v));
   }
 } else throw new Error("unknown source " + source);
 

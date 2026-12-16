@@ -1,4 +1,5 @@
-// Scores behaviour with a small set of decision trees. No dependencies, a few microseconds per score.
+// Scores behaviour with two small sets of decision trees. One knows simple clients that fetch pages directly,
+// the other knows scripts that drive a real browser. No dependencies, and a score takes a few microseconds.
 
 import { FEATURES } from "./features.js";
 
@@ -6,17 +7,15 @@ export class Model {
   /** @param {object} data the contents of model.json */
   constructor(data) {
     if (data.features.join() !== FEATURES.join()) throw new Error("This model was trained with different features");
-    this.trees = data.trees;
-    this.bias = data.bias ?? 0;
-    this.a = data.calibration?.a ?? 1;
-    this.b = data.calibration?.b ?? 0;
+    this.heads = data.heads;
     this.thresholds = data.thresholds;
     this.about = data.about;
   }
 
-  raw(x) {
-    let sum = this.bias;
-    for (const t of this.trees) {
+  /** Adds up the trees of one head. */
+  raw(head, x) {
+    let sum = 0;
+    for (const t of head.trees) {
       let i = 0;
       // Inner nodes are 0, 1, 2... and a leaf is stored as -(index + 1).
       while (i >= 0) {
@@ -28,8 +27,20 @@ export class Model {
     return sum;
   }
 
-  /** 0 looks like a person, 1 looks automated. */
+  /** The share of ordinary visits that look at least this automated at some point. */
+  tail({ raws, tails }, raw) {
+    if (raw <= raws[0]) return 1;
+    for (let i = 1; i < raws.length; i++) {
+      if (raw >= raws[i]) continue;
+      const w = (raw - raws[i - 1]) / (raws[i] - raws[i - 1]);
+      return Math.exp(Math.log(tails[i - 1]) * (1 - w) + Math.log(tails[i]) * w);
+    }
+    return tails[tails.length - 1];
+  }
+
+  /** From 0 to 1. A score of 0.99 means that only one ordinary visit in a hundred ever looks this automated. */
   score(x) {
-    return 1 / (1 + Math.exp(-(this.a * this.raw(x) + this.b)));
+    const rarest = Math.min(...this.heads.map((h) => this.tail(h, this.raw(h, x))));
+    return 1 - Math.min(1, this.heads.length * rarest);
   }
 }

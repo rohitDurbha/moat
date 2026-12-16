@@ -1,6 +1,6 @@
 // Puts the parts together. One Moat protects one site.
 
-import { Visitor, describe, IDLE } from "./features.js";
+import { Visitor, Sight, describe, IDLE } from "./features.js";
 import { explain } from "./behaviours.js";
 import { definePolicy } from "./policy.js";
 import { Draw, checkDraw } from "./draw.js";
@@ -35,6 +35,7 @@ export class Moat {
     this.draws = new Map(); // key -> Draw that is open or being served
     this.past = new Map(); // draw id -> Draw, for the public record
     this.tickets = new Map(); // ticket -> Draw
+    this.sight = new Sight();
     this.shared = new SharedAnswers();
     this.learned = new LearnedKeys();
     this.interest = new Map(); // "show=7" -> who looked at it and when
@@ -79,7 +80,7 @@ export class Moat {
     const n = v.recent.length;
     // A new visitor is measured on every request, a busy one on about every tenth.
     if (n >= 3 && (v.facts === null || v.recent.total - v.checkedAt >= Math.max(1, n / 20))) {
-      v.facts = describe(v.recent);
+      v.facts = describe(v.recent, this.sight);
       v.checkedAt = v.recent.total;
       if (this.model) v.score = this.model.score(v.facts);
     }
@@ -224,6 +225,7 @@ export class Moat {
   /** Remembers what happened, once the answer is known. */
   after(req, answer, v, role, now) {
     v.recent.add({ t: now, method: req.method, path: req.path, query: req.query, status: answer.status, ref: req.headers.referer ?? "" });
+    if (v.recent.total === Sight.AFTER) this.sight.note(v.recent);
     const ok = answer.status < 400 && answer.status !== 202;
     if (role === "hold" && ok) v.holds.push(now);
     if (role === "claim" && ok) (v.holds.shift(), v.claims.push(now));

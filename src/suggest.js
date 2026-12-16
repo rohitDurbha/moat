@@ -6,7 +6,7 @@ import { guessRole } from "./audit.js";
 import { ROLES } from "./policy.js";
 
 const API = "https://openrouter.ai/api/v1";
-const PREFERRED = ["z-ai/glm-5.3:free", "nvidia/nemotron-3-ultra-550b-a55b:free", "google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-super-vl:free", "google/gemma-4-26b-a4b-it:free"];
+const PREFERRED = ["google/gemma-4-26b-a4b-it:free", "nvidia/nemotron-3.5-super-vl:free", "google/gemma-4-31b-it:free", "z-ai/glm-5.3:free", "nvidia/nemotron-3-ultra-550b-a55b:free"];
 
 const GUIDE = `You label the routes of a website so that a tool can protect scarce things from bots.
 Use exactly one role for each route.
