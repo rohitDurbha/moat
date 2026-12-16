@@ -1,0 +1,19 @@
+name: Explore models
+on:
+  push: { paths: [training/explore.py, .github/workflows/explore.yml] }
+  workflow_dispatch:
+permissions: { contents: read, actions: read }
+jobs:
+  explore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: pip install -q lightgbm==4.6.0 scikit-learn pandas
+      - run: |
+          RUN=$(gh run list --workflow prepare.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          gh run download "$RUN" && mv */*.csv.gz . && ls -la *.gz
+          python -u training/explore.py
