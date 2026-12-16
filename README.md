@@ -1,17 +1,19 @@
 # Moat
 
-[![A white fort with a blue moat around it. Black squares sink in the water while a crowd of colored circles waits at the bridge.](site/public/card.png)](https://rohitdurbha.github.io/moat/)
+[![The Moat website, which says that Moat stops bots from taking over your site. Black squares sink in the water around a white fort while a crowd of colored circles waits at the bridge.](site/public/card.png)](https://rohitdurbha.github.io/moat/)
 
-Some sites are watched all day by bots that people build for themselves. A bot asks a cinema for its seat map every second and books the moment a seat comes back. Another one takes every canceled tennis court, or sends a thousand job applications before lunch. Most defences try to work out which visitors are bots, and everyone else ends up clicking on pictures of traffic lights.
+Moat stops bots from taking over your site. It is free, and it is made for booking pages, shops, job boards and other sites where bots grab things before people can.
 
-Moat starts from a different question, which is what a bot gains by being fast. It stands in front of your site and takes that gain away.
+These bots are usually small scripts that somebody runs at home. A script asks a cinema for its seat map every second and books the moment a seat comes back. Another one takes every canceled tennis court, or sends a thousand job applications before lunch. Most defences try to work out which visitors are bots, and everyone else ends up clicking on pictures of traffic lights.
+
+Moat does not need to know who is a bot. It sits in front of your site and removes the advantage that a bot gets from being fast.
 
 * **Everyone gets the same answer at the same moment.** The seat map is renewed every few seconds for all visitors together, so asking a thousand times shows nothing new and costs your server nothing.
-* **A contested place goes to a draw.** When several people want the same thing, Moat collects requests for a short while and picks at random, and anyone can check the result afterwards.
-* **Each account has sensible limits.** This covers unpaid holds, repeated forms and failed logins.
-* **You can see who is watching.** A small model compares each visitor with the others on your site and explains in plain words what stood out. The score never turns anyone away by itself.
+* **Popular spots go to a random draw.** When several people want the same thing, Moat collects requests for a short while and picks at random, and anyone can check the result afterwards.
+* **Each account has limits that you set.** This covers unpaid holds, repeated forms and failed logins.
+* **You can see which visitors look like bots.** A small model compares each visitor with the others on your site and explains in plain words what stood out. The score never turns anyone away by itself.
 
-Nobody has to solve a puzzle at any point. On the [website](https://rohitdurbha.github.io/moat/) you can send bots at the walls yourself, because the real code runs there against a made-up crowd.
+Nobody has to solve a puzzle at any point. On the [website](https://rohitdurbha.github.io/moat/) you can compare nine kinds of sites with and without Moat. The real code runs there in your browser against a simulated crowd.
 
 ## See whether you have the problem
 
@@ -21,17 +23,17 @@ Moat can read an access log that you already have. It runs on your own machine a
 npx github:rohitDurbha/moat audit access.log
 ```
 
-It reports how many requests came from bots that say so, how many came from bots that look like people, which addresses they care about, and how much work shared answers would have saved. The [website](https://rohitdurbha.github.io/moat/#tower) does the same inside a browser tab.
+It reports how many requests came from bots that give their name, such as Googlebot, and how many came from bots disguised as people. It also shows which pages they request most and how many fewer pages your server would have to build with Moat. The [website](https://rohitdurbha.github.io/moat/#tower) does the same inside a browser tab.
 
 I ran it on a public log with 10.4 million requests from an online shop. It took three and a half minutes on a free GitHub machine, and this is part of what it printed.
 
 ```
-Bots that say so          1,121,555  10.8%
-Bots that look like people   68,183  0.7%
+Bots that give their name  1,121,555  10.8%
+Bots disguised as people      68,183  0.7%
 
 Sharing each answer for 10 seconds turns 2,455,900 page requests into 1,926,275, 21.6% fewer.
 
-Bots that look like people
+Bots disguised as people
   5.160.x.x           13,526  Opened 176 different pages of the same kind
   172.20.x.x          11,237  Keeps asking for one page, about every 34 seconds
   34.247.x.x           6,830  Keeps asking for one page, about every 60 seconds
@@ -94,11 +96,11 @@ The model was trained on one website and tested on another, and then the other w
 
 | What the bot does | Recognized |
 | --- | --- |
-| Watches one page for a change | 96% |
-| Waits on a page and then rushes to book | 96% |
+| Refreshes one page until it changes | 96% |
+| Waits on a page and then books at once | 96% |
 | Sends the same form again and again | 94% |
-| Goes round a short list of pages | 85% |
-| Opens every page of one kind | 65% |
+| Checks the same few pages in a loop | 85% |
+| Copies every page of one kind | 65% |
 | Follows links and pauses like a person | 1% |
 
 It wrongly flagged between 0.1% and 1.4% of ordinary visits on those two sites, and one decision takes about 0.03 milliseconds.
@@ -119,7 +121,7 @@ Waiting rooms, bot detection and lotteries all existed before Moat. [docs/altern
 
 ## Credits
 
-The fort on the website is drawn after Palmanova, an Italian town that was built as a nine-pointed star in 1593. Its controls come from [Arc](https://uiarc.dev), [Magic UI](https://magicui.design), [Bencho](https://bencho.dev) and [transitions.dev](https://transitions.dev), and their licenses are in [`site/app/kit`](site/app/kit).
+The fort on the website is based on Palmanova, an Italian town built in the shape of a star in 1593. Its controls come from [Arc](https://uiarc.dev), [Magic UI](https://magicui.design), [Bencho](https://bencho.dev) and [transitions.dev](https://transitions.dev), and their licenses are in [`site/app/kit`](site/app/kit).
 
 The draw follows an idea from [a paper by Hakimov, Heller, Kübler and Kurino](https://www.aeaweb.org/doi/10.1257/aer.20191204) about booking systems that scalpers cannot profit from. The model was trained on access logs shared by Elias Dabbas, by Athanasios Lagopoulos and Grigorios Tsoumakas (CC BY 4.0), and on the controlled study by Christos Iliou and colleagues.
 

@@ -1,7 +1,7 @@
 {
   "name": "@rohitdurbha/moat",
   "version": "0.1.0",
-  "description": "Takes the speed advantage away from bots on sites with scarce things to book, buy or apply for.",
+  "description": "Stops bots from taking over booking pages, shops and job boards by removing the advantage of being fast.",
   "type": "module",
   "main": "src/index.js",
   "exports": {

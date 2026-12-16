@@ -10,10 +10,10 @@ import { TextMorph } from "../kit/text-morph.tsx";
 import { Reveal } from "../kit/Reveal.jsx";
 
 const PARTS = [
-  ["The water", "Everyone who asks within the same few seconds receives the same answer, so asking faster gets a bot no closer."],
-  ["The drawbridge", "When many people want one thing, the bridge comes down once and a sealed draw decides who may cross."],
-  ["The gate", "Each account may hold, send or try only so much before the gate closes on it for a while."],
-  ["The tower", "A small model watches for visits that move like clockwork, and it never turns anyone away by itself."],
+  ["Shared pages", "Refreshing faster shows a bot nothing new", "Moat fetches each page from your site once every few seconds and shows everyone that same copy. The extra requests from bots stop at the moat and never reach your server."],
+  ["Random draw", "Popular spots go to a random draw", "When many visitors want the same seat, Moat collects their requests for a short time that you set. It then lowers the bridge for winners picked at random, so being first does not help."],
+  ["Account limits", "One account cannot take everything", "You choose how many seats an account can hold and how many forms or passwords it can send. The gate closes on any account that goes over the limit."],
+  ["Bot detection", "See which visitors look like bots", "A small model in the tower compares every visitor with the others on your site and marks the ones that behave like a script. It never blocks anyone by itself, because it can be wrong."],
 ];
 const ICONS = { cinema: Clapperboard, drops: Footprints, courts: Volleyball, restaurants: UtensilsCrossed, travel: Plane, appointments: CalendarCheck2, classes: GraduationCap, jobs: BriefcaseBusiness, archive: Archive };
 
@@ -66,7 +66,7 @@ export function Story() {
       <div className="pin">
         <div className="stage" ref={stage} onPointerMove={touch(false)} onPointerDown={touch(true)}>
           <canvas ref={below} aria-hidden="true" /><canvas ref={above} aria-hidden="true" />
-          <div className="wheel" ref={wheel} data-on={guarding} role="radiogroup" aria-label="What are you guarding?" onKeyDown={keys} inert={!guarding}>
+          <div className="wheel" ref={wheel} data-on={guarding} role="radiogroup" aria-label="Pick a kind of site" onKeyDown={keys} inert={!guarding}>
             {ORDER.map((key, i) => {
               const Icon = ICONS[key];
               return (
@@ -83,12 +83,12 @@ export function Story() {
             <motion.div key={guarding ? "guard" : part} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
               {guarding ? (
                 <Enter className="guarding">
-                  <p className="ask">What are you guarding?</p>
+                  <p className="ask">Pick a kind of site</p>
                   <h2><TextMorph>{s.name}</TextMorph></h2>
                   <p className="tale">{s.story}</p>
                 </Enter>
               ) : (
-                <Enter><h2 className="huge">{PARTS[part][0]}</h2><p>{PARTS[part][1]}</p></Enter>
+                <Enter><h2 className="huge">{PARTS[part][1]}</h2><p>{PARTS[part][2]}</p></Enter>
               )}
             </motion.div>
           </AnimatePresence>
@@ -97,23 +97,23 @@ export function Story() {
         <div className="facts">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div key={guarding ? "guard" : part} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
-              {part === 0 && <Pair a={<NumberTicker value={facts.asked} />} at="requests ran at the wall" b={<NumberTicker value={facts.built} />} bt="answers had to be built" />}
-              {part === 1 && <Pair a="34" at="people and bots waiting" b="8" bt="may cross, whoever came first" />}
-              {part === 2 && <Pair a="1" at="account, as fast as it likes" b="4" bt="turns before the gate closes" />}
-              {part === 3 && <Pair a="1.4%" at="of ordinary visits looked wrong in its worst test" b="0" bt="people turned away by the model alone" />}
-              {guarding && <Pair a={<><NumberTicker value={people} /><small> of {s.places}</small></>} at={`${s.unit} went to people`} b={<NumberTicker value={run.reached} />} bt={`of ${run.requests.toLocaleString("en-US")} requests reached the site`} />}
+              {part === 0 && <><p className="ask">{facts.full ? "With Moat" : "Without Moat"}</p><Pair a={<NumberTicker value={facts.asked} />} at="requests sent by bots" b={<NumberTicker value={facts.built} />} bt="of them reached your site" /></>}
+              {part === 1 && <Pair a="34" at="people and bots asking for a seat" b="8" bt="seats, with winners picked at random" />}
+              {part === 2 && <Pair a="1" at="account sending requests without a pause" b="4" bt="requests allowed in this example" />}
+              {part === 3 && <Pair a="1.4%" at="of ordinary visits were marked by mistake in the worst test" b="0" bt="people blocked because of the model alone" />}
+              {guarding && <Pair a={<><NumberTicker value={people} /><small> of {s.places}</small></>} at={s.result} b={<NumberTicker value={run.reached} />} bt={`requests reached the site, out of ${run.requests.toLocaleString("en-US")} sent`} />}
             </motion.div>
           </AnimatePresence>
         </div>
 
         <motion.div className="valve" animate={{ opacity: guarding ? 1 : 0, y: guarding ? 0 : 16 }} inert={!guarding} id="guards-controls">
           <button className={filled ? "" : "is"} onClick={() => setFilled(false)}>Without Moat</button>
-          <LiquidToggle on={filled} onChange={setFilled} label="Fill the moat" />
+          <LiquidToggle on={filled} onChange={setFilled} label="Turn Moat on" />
           <button className={filled ? "is" : ""} onClick={() => setFilled(true)}>With Moat</button>
-          <button className="again" onClick={again} disabled={busy}><RotateCw size="1.1em" className={busy ? "turning" : ""} />New crowd</button>
+          <button className="again" onClick={again} disabled={busy}><RotateCw size="1.1em" className={busy ? "turning" : ""} />Run it again</button>
         </motion.div>
 
-        <ol className="steps">{[...PARTS.map(([t]) => t), "What it guards"].map((t, i) => <li key={t}><button aria-current={part === i ? "step" : undefined} onClick={() => jump(i)}><i />{t}</button></li>)}</ol>
+        <ol className="steps">{[...PARTS.map(([t]) => t), "Kinds of sites"].map((t, i) => <li key={t}><button aria-current={part === i ? "step" : undefined} onClick={() => jump(i)}><i />{t}</button></li>)}</ol>
       </div>
       <span id="guards" className="anchor" />
     </section>

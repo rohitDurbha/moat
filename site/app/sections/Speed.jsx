@@ -21,10 +21,10 @@ export function Speed() {
   const [i, setI] = useState(8), c = curve[i], rock = useMemo(() => through(curve.map((c, i) => [x(i), y(c.bare)])), []);
   return (
     <section className="speed" aria-labelledby="speed">
-      <h2 id="speed">A hundred times faster, and not one step closer</h2>
+      <h2 id="speed">A bot that checks 100 times faster gets no better odds</h2>
       <div className="race">
         <figure>
-          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Without Moat the chance of a place rises from ${Math.round(curve[0].bare * 100)} to ${Math.round(curve[last].bare * 100)} percent as a script checks more often. With Moat it stays near ${Math.round(level * 100)} percent.`}>
+          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Without Moat the chance that a bot gets a seat rises from ${Math.round(curve[0].bare * 100)} to ${Math.round(curve[last].bare * 100)} percent as it checks more often. With Moat it stays near ${Math.round(level * 100)} percent.`}>
             <defs><pattern id="hatch" width="9" height="9" patternTransform="rotate(38)" patternUnits="userSpaceOnUse"><path d="M0 0V9" stroke="#24536b" strokeWidth=".8" opacity=".45" /></pattern></defs>
             <path d={`${rock}V${H}H0Z`} fill="#fff" /><path d={`${rock}V${H}H0Z`} fill="url(#hatch)" /><path d={rock} fill="none" stroke="#000" strokeWidth="2.4" />
             <g className="sea"><path d={wave(5)} fill="var(--deep)" opacity=".75" /><path d={wave(-6)} fill="var(--shallow)" opacity=".8" /></g>
@@ -35,11 +35,11 @@ export function Speed() {
         </figure>
         <div className="race-side">
           <dl>
-            <div><dt>chance of a place without Moat</dt><dd><NumberTicker value={c.bare * 100} suffix="%" /></dd></div>
-            <div><dt>with Moat</dt><dd><NumberTicker value={c.moat * 100} suffix="%" /></dd></div>
+            <div><dt>chance that the bot gets a seat without Moat</dt><dd><NumberTicker value={c.bare * 100} suffix="%" /></dd></div>
+            <div><dt>chance that it gets a seat with Moat</dt><dd><NumberTicker value={c.moat * 100} suffix="%" /></dd></div>
           </dl>
-          <RulerSlider label="Your script checks" min={0} max={last} step={1} majorEvery={20} spacing={34} value={i} onValueChange={setI} format={(v) => often(curve[v]?.check ?? 1)} />
-          <p className="small">One script plays against {RACE.people} people for {RACE.places} places. Each point is {RACE.runs} simulated releases through the real engine.</p>
+          <RulerSlider label="The bot checks the page" min={0} max={last} step={1} majorEvery={20} spacing={34} value={i} onValueChange={setI} format={(v) => often(curve[v]?.check ?? 1)} />
+          <p className="small">In this simulation of the real Moat code, one bot and {RACE.people} people want the same {RACE.places} seats. Each point comes from {RACE.runs} runs.</p>
         </div>
       </div>
     </section>

@@ -67,14 +67,14 @@ else if (command === "audit") {
     const q = r.requests_from;
     console.log(`\n${num(r.requests)} requests from ${r.from.slice(0, 16)} to ${r.to.slice(0, 16)}`);
     if (r.unreadable) console.log(`${num(r.unreadable)} lines could not be read`);
-    console.log(`\nBots that say so       ${num(q.declared_bots).padStart(12)}  ${pct(q.declared_bots, r.requests)}`);
-    console.log(`Bots that look like people ${num(q.disguised_bots).padStart(8)}  ${pct(q.disguised_bots, r.requests)}`);
+    console.log(`\nBots that give their name ${num(q.declared_bots).padStart(10)}  ${pct(q.declared_bots, r.requests)}`);
+    console.log(`Bots disguised as people ${num(q.disguised_bots).padStart(11)}  ${pct(q.disguised_bots, r.requests)}`);
     console.log(`Everyone else          ${num(q.everyone_else).padStart(12)}  ${pct(q.everyone_else, r.requests)}`);
     console.log(`\nSharing each answer for ${r.refresh} seconds turns ${num(r.page_requests)} page requests into ${num(r.page_requests_with_shared_answers)}, ${pct(r.page_requests - r.page_requests_with_shared_answers, r.page_requests)} fewer.`);
     console.log("\nBusiest routes");
     for (const x of r.routes.slice(0, 10)) console.log(`  ${num(x.requests).padStart(9)}  ${pct(x.automated, x.requests).padStart(6)} automated  ${x.id}`);
     if (!r.compared) console.log("\nThere are too few visitors in this log to tell disguised bots from people. A few days of traffic is usually enough.");
-    if (r.disguised.length) console.log("\nBots that look like people");
+    if (r.disguised.length) console.log("\nBots disguised as people");
     for (const x of r.disguised.slice(0, 10)) console.log(`  ${x.address.padEnd(18)} ${num(x.requests).padStart(7)}  ${x.reasons[0] ?? "Unusual mix of requests"}`);
     console.log("\nRun again with --json for everything, or `moat suggest` for a first policy.");
   }

@@ -34,9 +34,9 @@ export class Hero {
     this.box.style.setProperty("--x", `${x0}px`);
     this.box.style.setProperty("--top", `${y0}px`);
     this.box.style.setProperty("--bottom", `${H - y1}px`);
-    // The headline is as large as the island allows. Its longest line is close to eight times its size.
+    // The headline is as large as the island allows. Its longest line is a little over eleven times its size, and about five on a phone.
     const room = y1 - y0 - (phone ? 190 : clamp(v * 0.155, 120, 200));
-    this.box.style.setProperty("--fs", `${Math.min((x1 - x0) / (phone ? 4.8 : 7.95), room / (phone ? 5.9 : 2.84))}px`);
+    this.box.style.setProperty("--fs", `${Math.min((x1 - x0 - (phone ? 26 : 0)) / (phone ? 5.2 : 11.5), room / (phone ? 5.1 : 1.95))}px`);
     this.box.style.setProperty("--b", `${b}px`);
     this.box.style.setProperty("--f", `${f}px`);
     this.crowd = [];
@@ -49,7 +49,7 @@ export class Hero {
     const spread = Math.min(this.W * 0.42, 780), side = (u - 0.5) * 2;
     return {
       kind: Math.random() < 0.12 ? 0 : 1 + Math.floor(Math.random() * 5),
-      x: this.gate.x + Math.sign(side) * Math.abs(side) ** 1.15 * spread, y: this.H - any(0.14, 0.66) * this.ground,
+      x: this.gate.x + Math.sign(side) * Math.abs(side) ** 1.15 * spread, y: this.H - any(this.W < 700 ? 0.46 : 0.3, this.W < 700 ? 0.86 : 0.7) * this.ground,
       sway: any(0, 7), born: this.clock, state: "wait",
     };
   }

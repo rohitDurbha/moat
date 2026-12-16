@@ -6,8 +6,8 @@ const a = r.shop_to_library, b = r.library_to_shop;
 const pct = (x, d = 0) => (100 * x).toFixed(d) + "%";
 const n = (x) => x.toLocaleString("en-US");
 const NAMES = {
-  watch_one: "Watches one page for a change", watch_list: "Goes round a short list of pages", pounce: "Waits on a page and then rushes to book",
-  submit: "Sends the same form again and again", sweep: "Opens every page of one kind", wander: "Follows links at a machine's pace", imitate: "Follows links and pauses like a person", declared: "Robots that give their name",
+  watch_one: "Refreshes one page until it changes", watch_list: "Checks the same few pages in a loop", pounce: "Waits on a page and then books at once",
+  submit: "Sends the same form again and again", sweep: "Copies every page of one kind", wander: "Follows links with programmed pauses", imitate: "Follows links and pauses like a person", declared: "Robots that give their name",
 };
 const ORDER = ["watch_one", "pounce", "watch_list", "submit", "sweep", "wander", "imitate", "declared"];
 const row = (cells) => `| ${cells.join(" | ")} |`;
@@ -105,12 +105,9 @@ Everything below runs on the free machines that GitHub offers. The workflow [\`p
 
 const bar = (k) => ({ name: NAMES[k], value: low(k) });
 writeFileSync("site/data/results.json", JSON.stringify({
-  intro: [
-    "Moat also estimates how unusual each visit is for your own site, so that you can see who is watching. The model was trained on one website and tested on another, and these are the lower results of the two directions.",
-  ],
-  bars: [...ORDER.filter((k) => k !== "declared").map(bar), ...(r.study_phase2 ? [{ name: "Scripted browsers in a study, built to act like people", value: caught().got / caught().all, real: true }] : [])],
+  bars: [...ORDER.filter((k) => k !== "declared").map(bar), ...(r.study_phase2 ? [{ name: "Real scripted browsers from a study, built to act like people", value: caught().got / caught().all, real: true }] : [])],
   notes: [
-    `At this setting it wrongly flagged ${pct(Math.min(a.full.false_alarms, b.full.false_alarms), 1)} to ${pct(Math.max(a.full.false_alarms, b.full.false_alarms), 1)} of ordinary visits. The bots in this chart are put together from page loads that real people made, because public data has almost no recordings of disguised bots.`,
+    `Each result comes from a website that the model had never seen. The model also marked ${pct(Math.min(a.full.false_alarms, b.full.false_alarms), 1)} to ${pct(Math.max(a.full.false_alarms, b.full.false_alarms), 1)} of ordinary visits by mistake. The test bots were built from recorded page loads of real people, because public data has almost no recordings of disguised bots.`,
     ...(r.study_phase2 ? [study2()] : []),
   ],
 }, null, 1));
@@ -122,5 +119,5 @@ function caught() {
 
 function study2() {
   const { got, all } = caught();
-  return `The last glass is the hardest test, with ${all} recorded visits by scripted browsers that were built to pass as people. Moat recognized ${got || "none"} of them. This is why the score is only a hint, and why the shared answers and the draw do the real work.`;
+  return `The last result is the hardest test. It used ${all} recorded visits by scripted browsers that were built to act like people, and Moat recognized ${got || "none"} of them. This is why Moat never blocks anyone because of this score, and why it uses shared pages, draws and limits.`;
 }

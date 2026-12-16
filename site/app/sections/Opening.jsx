@@ -27,18 +27,18 @@ export function Opening() {
   };
   return (
     <section className="opening" id="top" ref={box} onPointerMove={touch(false)} onPointerDown={touch(true)}>
-      <canvas ref={below} aria-hidden="true" /><canvas ref={above} role="img" aria-label="An island surrounded by water. Black squares run at it from every side and sink, while a few round people at a time cross a drawbridge to their seats." />
+      <canvas ref={below} aria-hidden="true" /><canvas ref={above} role="img" aria-label="Your site drawn as a fort with a moat around it. Bots are black squares that run into the water and sink. Eight people at a time cross the bridge to their seats." />
       <svg width="0" height="0" aria-hidden="true"><filter id="water" x="-5%" y="-20%" width="110%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.045" numOctaves="2" seed="4" /><feDisplacementMap ref={bend} in="SourceGraphic" scale="70" xChannelSelector="R" yChannelSelector="G" /></filter></svg>
       <a className="name corner" href="#top"><Star size={40} />Moat</a>
       <a className="corner right" href={REPO}>GitHub</a>
       <div className="island">
-        <h1 className={calm ? "" : "reflected"}>Draw a moat <br />around the things <br />everyone wants</h1>
+        <h1 className={calm ? "" : "reflected"}>A moat that stops bots <br />from taking over your site</h1>
         <div className="opening-foot">
-          <p>Bots win because they arrive first, so Moat puts water in their way and lowers one bridge for everyone.</p>
-          <a className="button" href="#raise">Raise one for your site</a>
+          <p>Moat sits in front of your website, so bots that refresh it all day see nothing new and popular spots are given out by a random draw.</p>
+          <a className="button" href="#raise">Add Moat to your site</a>
         </div>
       </div>
-      {!calm && <p className="hint">{matchMedia("(hover: hover)").matches ? "Click" : "Tap"} anywhere to send in a bot</p>}
+      <p className="hint"><i />Bots <i className="round" />People{!still() && <span>{matchMedia("(hover: hover)").matches ? "Click" : "Tap"} anywhere to add a bot</span>}</p>
     </section>
   );
 }

@@ -83,6 +83,11 @@ export class Fortress {
     this.water.turn = this.turn;
     this.wheel?.style.setProperty("--turn", `${this.turn}rad`);
 
+    // The counters start again when the moat fills, so the numbers with and without it are never mixed.
+    if (part === 0 && this.full !== this.fill >= 0.35) {
+      Object.assign(this, { full: this.fill >= 0.35, asked: 0, built: 0, builtAt: -9 });
+      this.tell({ asked: 0, built: 0, full: this.full });
+    }
     this.bots(clock, dt);
     const fade = quiet ? 1 : ease((clock - (this.since ?? 0)) / 0.6);
     c.save();
@@ -110,11 +115,11 @@ export class Fortress {
       if (k >= 1 && !b.wet) {
         b.wet = true;
         if (!b.through) this.water.drop(x, y, clock, any(0.7, 1.1));
-        if (part === 0) {
+        if (part === 0 && b.through === !this.full) {
           // Everyone who asks within five seconds shares one answer.
           this.asked++;
           if (b.through || clock - this.builtAt > 5) this.built++, (this.builtAt = clock);
-          this.tell({ asked: this.asked, built: this.built });
+          this.tell({ asked: this.asked, built: this.built, full: this.full });
         }
       }
       c.save();

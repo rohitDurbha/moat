@@ -13,7 +13,7 @@ export function Tower() {
   const read = (file) => {
     worker.current ??= new Worker(new URL("../../lib/log-worker.js", import.meta.url), { type: "module" });
     worker.current.onmessage = ({ data }) => setState((s) => ({ ...s, ...data, busy: data.progress !== undefined }));
-    setState({ busy: true, name: file?.name ?? "a made-up evening at a cinema" });
+    setState({ busy: true, name: file?.name ?? "a sample log of a made-up cinema" });
     worker.current.postMessage({ file });
   };
   // The made-up evening is read by itself the first time somebody gets here, so there is something to see.
@@ -31,14 +31,14 @@ export function Tower() {
       <span id="log" className="old-link" />
       <div className="lookout">
       <div className="tower-head">
-        <Reveal><h2>Climb the tower and see who is already at your walls</h2>
-          <p>Give it an access log from your server. It is read inside this tab, so nothing leaves your computer. Apache, Nginx, Caddy, Cloudflare and JSON logs all work.</p></Reveal>
+        <Reveal><h2>Find out how many of your visitors are bots</h2>
+          <p>Open an access log from your server, and Moat will count the bots in it. The file is read inside this browser tab and is never uploaded. Logs from Apache, Nginx, Caddy and Cloudflare all work.</p></Reveal>
         <div className="actions">
-          <button className="button" onClick={() => input.current.click()}><FileSearch size="1.15em" />Open a log file</button>
-          <button className="quiet" onClick={() => read(null)}>Read the made-up log again</button>
+          <button className="button" onClick={() => input.current.click()}><FileSearch size="1.15em" />Open my log file</button>
+          <button className="quiet" onClick={() => read(null)}>Use the sample log</button>
           <input ref={input} type="file" hidden accept=".log,.txt,.gz,.json,.jsonl" onChange={(e) => e.target.files[0] && read(e.target.files[0])} />
         </div>
-        <p className="small" role="status">{error ?? (busy ? `Reading ${name}${progress ? `, ${Math.round(progress * 100)}% so far` : ""}` : r ? `Read ${r.requests.toLocaleString("en-US")} requests from ${name}` : "Nothing has been read yet")}</p>
+        <p className="small" role="status">{error ?? (busy ? `Reading ${name}${progress ? `, ${Math.round(progress * 100)}% so far` : ""}` : r ? `Read ${r.requests.toLocaleString("en-US")} requests from ${name}` : "No log has been opened yet.")}</p>
       </div>
       <div ref={field}><Field r={busy ? null : r} busy={busy} /></div>
       </div>
@@ -60,10 +60,10 @@ function Field({ r, busy }) {
   const { black, said } = r ? kinds(r) : {};
   return (
     <>
-      <div className="field" data-busy={busy} role="img" aria-label={r ? `Out of ${N} requests, ${black} come from bots that look like people and ${said} from bots that say so.` : "No log has been read yet."}>
+      <div className="field" data-busy={busy} role="img" aria-label={r ? `Out of ${N} requests, ${black} come from bots disguised as people and ${said} from bots that give their name.` : "No log has been read yet."}>
         {RANK.map((k, i) => <i key={i} data-kind={!r ? undefined : k < black ? "bot" : k < black + said ? "said" : Math.floor(Math.abs(Math.sin(i * 78.2 + 9) * 9301.7) % 5)} style={{ "--d": ((i % 20) / 20 + Math.floor(i / 20) / 12) / 2 }} />)}
       </div>
-      <ul className="keys"><li><i />Person</li><li><i />Bot that looks like a person</li><li><i />Bot that says so</li></ul>
+      <ul className="keys"><li><i />Person</li><li><i />Bot disguised as a person</li><li><i />Bot that gives its name</li></ul>
     </>
   );
 }
@@ -79,19 +79,19 @@ function Sight({ r }) {
   return (
     <>
         <dl>
-          <div><dt>from bots that look like people</dt><dd><NumberTicker value={share(q.disguised_bots, r.requests)} suffix="%" /></dd></div>
-          <div><dt>from bots that say so</dt><dd><NumberTicker value={share(q.declared_bots, r.requests)} suffix="%" /></dd></div>
-          <div><dt>of page requests shared answers would have saved</dt><dd><NumberTicker value={share(saved, r.page_requests)} suffix="%" /></dd></div>
+          <div><dt>of requests came from bots disguised as people</dt><dd><NumberTicker value={share(q.disguised_bots, r.requests)} suffix="%" /></dd></div>
+          <div><dt>of requests came from bots that give their name, such as Googlebot</dt><dd><NumberTicker value={share(q.declared_bots, r.requests)} suffix="%" /></dd></div>
+          <div><dt>fewer pages for your server to build if Moat reuses each one for 10 seconds</dt><dd><NumberTicker value={share(saved, r.page_requests)} suffix="%" /></dd></div>
         </dl>
       {r.disguised.length > 0 && (
         <div className="rhythms">
-          <h3>How they moved, one mark for each page they opened</h3>
-          {r.ordinary[0] && <Rhythm times={r.ordinary[0]} title="A person" why="Pauses for as long as it takes" />}
-          {r.disguised.slice(0, 5).map((v, i) => <Rhythm key={i} bot times={v.rhythm} title={v.address} why={v.reasons[0] ?? "An unusual mix of pages"} n={v.requests} />)}
+          <h3>When each visitor opened a page, with one line for every page</h3>
+          {r.ordinary[0] && <Rhythm times={r.ordinary[0]} title="A person" why="Opens pages at irregular times" />}
+          {r.disguised.slice(0, 5).map((v, i) => <Rhythm key={i} bot times={v.rhythm} title={v.address} why={v.reasons[0] ?? "Opens an unusual mix of pages"} n={v.requests} />)}
         </div>
       )}
       {!r.compared && <p>There are too few visitors in this log to tell disguised bots from people, so try a few days of traffic.</p>}
-      <button className="button" onClick={save}>Save a first policy from this log</button>
+      <button className="button" onClick={save}>Download Moat settings made from this log</button>
     </>
   );
 }
@@ -102,7 +102,7 @@ const Rhythm = ({ times, title, why, n, bot }) => {
     <div className="rhythm" data-bot={bot}>
       <b>{title}</b>
       <svg viewBox="0 0 600 30" preserveAspectRatio="none" aria-hidden="true">{times.map((t, i) => <motion.line key={i} x1={4 + (t / end) * 592} x2={4 + (t / end) * 592} y1="30" initial={{ y2: 30 }} animate={{ y2: 3 }} transition={{ delay: 0.3 + (t / end) * 0.9, duration: 0.25 }} />)}</svg>
-      <span>{why}{n ? ` across ${n.toLocaleString("en-US")} requests` : ""}</span>
+      <span>{n ? `${n.toLocaleString("en-US")} requests. ` : ""}{why}</span>
     </div>
   );
 };
@@ -111,7 +111,7 @@ const Rhythm = ({ times, title, why, n, bot }) => {
 function Tubes() {
   return (
     <div className="glasses">
-      <Reveal><h3>What it can make out from up there</h3><p>{RESULTS.notes[0]}</p></Reveal>
+      <Reveal><h3>How often Moat recognizes each kind of bot</h3><p>{RESULTS.notes[0]}</p></Reveal>
       <ol>
         {RESULTS.bars.map((b) => (
           <li key={b.name} data-real={b.real}>
@@ -120,7 +120,7 @@ function Tubes() {
           </li>
         ))}
       </ol>
-      <p className="small">{RESULTS.notes[1]} <a href={`${REPO}/blob/main/docs/evaluation.md`}>Read every number</a></p>
+      <p className="small">{RESULTS.notes[1]} <a href={`${REPO}/blob/main/docs/evaluation.md`}>Read all test results</a></p>
     </div>
   );
 }

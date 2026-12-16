@@ -3,7 +3,7 @@ import { motion, useScroll, useSpring } from "motion/react";
 import { Star } from "../kit/Star.jsx";
 
 export const REPO = "https://github.com/rohitDurbha/moat";
-export const LINKS = [["How it holds", "#holds"], ["What it guards", "#guards"], ["The tower", "#tower"], ["Raise yours", "#raise"]];
+export const LINKS = [["How it works", "#holds"], ["Kinds of sites", "#guards"], ["Check your log", "#tower"], ["Add Moat", "#raise"]];
 
 /** Comes back when the visitor scrolls up, and the line of water under it shows how far down the page is. */
 export function Bar() {

@@ -6,40 +6,49 @@ import { Moat } from "../../src/engine.js";
 // One scene for each ready policy. The names match the files in presets/.
 export const SCENES = {
   cinema: {
-    name: "Cinemas", unit: "seats", kind: "sale", places: 64, each: 2, people: 160, bots: 40, check: 0.5,
-    story: "Opening night goes on sale, and forty scripts have been asking for the seat map twice a second.",
+    name: "Cinemas", use: "cinema tickets", kind: "sale", places: 64, each: 2, people: 160, bots: 40, check: 0.5,
+    result: "seats went to people",
+    story: "A film opens with 64 seats, and 160 people want them. 40 bots refresh the seat map twice a second to buy them first.",
   },
   courts: {
-    name: "Courts", unit: "hours", kind: "freed", places: 48, each: 1, people: 60, bots: 12, check: 2, visit: 300, draw: 300, perDay: 2,
-    story: "Canceled hours drift back through the evening while twelve scripts look every two seconds.",
+    name: "Sports courts", use: "court bookings", kind: "freed", places: 48, each: 1, people: 60, bots: 12, check: 2, visit: 300, draw: 300, perDay: 2,
+    result: "court hours went to people",
+    story: "48 canceled court hours come back one by one. 60 people want them, and 12 bots check for them every 2 seconds.",
   },
   appointments: {
-    name: "Appointments", unit: "dates", kind: "freed", places: 48, each: 1, people: 90, bots: 20, check: 2, visit: 600, draw: 300, perDay: 1,
-    story: "Returned dates appear without warning, and resellers are the first to see every one of them.",
+    name: "Appointments", use: "appointments", kind: "freed", places: 48, each: 1, people: 90, bots: 20, check: 2, visit: 600, draw: 300, perDay: 1,
+    result: "appointments went to people",
+    story: "48 canceled appointments, such as driving tests, come back one by one. 90 people want them, and 20 bots check every 2 seconds.",
   },
   restaurants: {
-    name: "Restaurants", unit: "tables", kind: "freed", places: 40, each: 1, people: 80, bots: 10, check: 3, visit: 420, draw: 240, perDay: 1,
-    story: "Good tables come back all afternoon, and ten scripts collect them to sell on.",
+    name: "Restaurants", use: "restaurant tables", kind: "freed", places: 40, each: 1, people: 80, bots: 10, check: 3, visit: 420, draw: 240, perDay: 1,
+    result: "tables went to people",
+    story: "40 canceled tables come back one by one. 80 people want them, and 10 bots check every 3 seconds so that they can resell them.",
   },
   drops: {
-    name: "Sneaker drops", unit: "pairs", kind: "sale", places: 64, each: 1, people: 400, bots: 120, check: 0.3,
-    story: "Sixty-four pairs go live, and a hundred and twenty scripts refresh the page three times a second.",
+    name: "Sneaker drops", use: "limited releases", kind: "sale", places: 64, each: 1, people: 400, bots: 120, check: 0.3,
+    result: "pairs went to people",
+    story: "A store releases 64 pairs, and 400 people want them. 120 bots refresh the page about three times a second.",
   },
   jobs: {
-    name: "Job boards", unit: "applications", kind: "inbox", places: 64, each: 1, people: 130, bots: 8, check: 4,
-    story: "A recruiter opens sixty-four applications, and eight tools have been sending one every four seconds.",
+    name: "Job boards", use: "job applications", kind: "inbox", places: 64, each: 1, people: 130, bots: 8, check: 4,
+    result: "applications that get read came from people",
+    story: "A recruiter has time to read 64 applications. 130 people apply, and 8 bots each send another application every 4 seconds.",
   },
   travel: {
-    name: "Airlines", unit: "seats", kind: "held", places: 60, each: 1, people: 70, bots: 6, check: 5,
-    story: "Six scripts keep a whole cabin on hold for ten minutes at a time and never pay for a seat.",
+    name: "Airlines", use: "flight seats", kind: "held", places: 60, each: 1, people: 70, bots: 6, check: 5,
+    result: "seats were paid for by people",
+    story: "6 bots reserve every free seat on a flight for ten minutes at a time and never pay. 70 people are trying to buy one of the 60 seats.",
   },
   classes: {
-    name: "Classes", unit: "places", kind: "freed", places: 45, each: 1, people: 100, bots: 12, check: 1, visit: 600, draw: 300, perDay: 1,
-    story: "Places open up when students drop a course, and twelve scripts are waiting for each of them.",
+    name: "Class sign-up", use: "class registration", kind: "freed", places: 45, each: 1, people: 100, bots: 12, check: 1, visit: 600, draw: 300, perDay: 1,
+    result: "class places went to people",
+    story: "45 places open up as students drop a course. 100 students want them, and 12 bots check every second.",
   },
   archive: {
-    name: "Archives", unit: "readers", kind: "server", places: 64, each: 1, people: 64, bots: 8, check: 0.05,
-    story: "Eight crawlers ask for the same three hundred pages without a pause, and the server can build twelve a second.",
+    name: "Libraries", use: "an online library", kind: "server", places: 64, each: 1, people: 64, bots: 8, check: 0.05,
+    result: "readers got the page they asked for",
+    story: "8 bots copy the same 300 pages of an online library without a pause, and the server can only build 12 pages a second. 64 readers each need one page as well.",
   },
 };
 

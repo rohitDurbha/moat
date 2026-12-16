@@ -39,8 +39,8 @@ export function Ending() {
       <strong className="wordmark">Moat<i aria-hidden="true">Moat</i></strong>
       <div className="colophon">
         <p>Free and open source under Apache 2.0, built by <a href="https://github.com/rohitDurbha">Rohit Durbha</a>.</p>
-        <p>The fort is drawn after Palmanova, an Italian town that was built as a star in 1593. Some controls come from <a href="https://uiarc.dev">Arc</a>, <a href="https://magicui.design">Magic UI</a>, <a href="https://bencho.dev">Bencho</a> and <a href="https://transitions.dev">transitions.dev</a>.</p>
-        <p><a href={REPO}>GitHub</a><a href={`${REPO}/blob/main/docs/alternatives.md`}>What already exists</a><a href={`${REPO}/blob/main/docs/evaluation.md`}>How it was tested</a></p>
+        <p>The fort is based on Palmanova, an Italian town built in the shape of a star in 1593. Some buttons and controls come from <a href="https://uiarc.dev">Arc</a>, <a href="https://magicui.design">Magic UI</a>, <a href="https://bencho.dev">Bencho</a> and <a href="https://transitions.dev">transitions.dev</a>.</p>
+        <p><a href={REPO}>GitHub</a><a href={`${REPO}/blob/main/docs/alternatives.md`}>Moat compared with other tools</a><a href={`${REPO}/blob/main/docs/evaluation.md`}>Test results</a></p>
       </div>
     </footer>
   );
