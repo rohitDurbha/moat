@@ -5,8 +5,9 @@ import { createGunzip } from "node:zlib";
 import { parseArgs } from "node:util";
 import { Model } from "./model.js";
 import { Moat } from "./engine.js";
-import { Audit } from "./audit.js";
+import { Audit, toRoutes } from "./audit.js";
 import { checkDraw } from "./draw.js";
+import { suggestRoles } from "./suggest.js";
 
 const HELP = `Moat takes the speed advantage away from bots.
 
@@ -18,7 +19,10 @@ const HELP = `Moat takes the speed advantage away from bots.
 
   --act        let the proxy act. Without it, it only records what it would have done
   --refresh n  seconds that an answer is shared for in the audit (10)
-  --json       print the full audit as JSON`;
+  --json       print the full audit as JSON
+  --ai         let a free language model name the routes in \`suggest\`. It is sent route names such as
+               "GET /showtimes/:n/seats" and nothing else. Needs OPENROUTER_API_KEY, and only models
+               with a price of zero are used.`;
 
 const here = new URL(".", import.meta.url);
 const model = () => new Model(JSON.parse(readFileSync(new URL("model.json", here))));
@@ -26,7 +30,7 @@ const { values: o, positionals: [command, file] } = parseArgs({
   allowPositionals: true,
   options: {
     to: { type: "string" }, policy: { type: "string" }, port: { type: "string", default: "8080" }, act: { type: "boolean" },
-    refresh: { type: "string", default: "10" }, json: { type: "boolean" }, help: { type: "boolean", short: "h" }, "show-addresses": { type: "boolean" },
+    refresh: { type: "string", default: "10" }, json: { type: "boolean" }, ai: { type: "boolean" }, help: { type: "boolean", short: "h" }, "show-addresses": { type: "boolean" },
   },
 });
 
@@ -65,8 +69,14 @@ else if (command === "audit") {
     for (const x of r.disguised.slice(0, 10)) console.log(`  ${x.address.padEnd(18)} ${num(x.requests).padStart(7)}  ${x.reasons[0] ?? "Unusual mix of requests"}`);
     console.log("\nRun again with --json for everything, or `moat suggest` for a first policy.");
   }
-} else if (command === "suggest") console.log(JSON.stringify({ name: "my site", identity: ["cookie:session", "address"], ...(await audit()).policy }, null, 2));
-else if (command === "check") {
+} else if (command === "suggest") {
+  const { routes } = await audit();
+  if (o.ai && !process.env.OPENROUTER_API_KEY) fail("Set OPENROUTER_API_KEY to use --ai. A free account at openrouter.ai is enough.");
+  const { roles, by } = await suggestRoles(routes.map((r) => `${r.method} ${r.shape}`), { key: o.ai ? process.env.OPENROUTER_API_KEY : undefined });
+  routes.forEach((r, i) => (r.role = roles[i]));
+  console.error(`Roles were worked out from ${by === "names" ? "the names of the routes" : by}. Read them before you use them.`);
+  console.log(JSON.stringify({ name: "my site", identity: ["cookie:session", "address"], mode: "watch", routes: toRoutes(routes) }, null, 2));
+} else if (command === "check") {
   const r = await checkDraw(JSON.parse(readFileSync(file)));
   console.log(r.fair ? `Fair. ${r.entries} entries, and the order is the one the sealed seed gives.` : `Not fair. ${r.reason}.`);
   process.exit(r.fair ? 0 : 1);

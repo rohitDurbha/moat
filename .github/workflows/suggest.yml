@@ -1,0 +1,14 @@
+name: Check route suggestions
+on:
+  workflow_dispatch:
+  push: { branches: [main], paths: [src/suggest.js, src/audit.js, training/routes.json, training/suggest.mjs, .github/workflows/suggest.yml] }
+permissions: { contents: read }
+jobs:
+  suggest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: node training/suggest.mjs
+        env: { OPENROUTER_API_KEY: "${{ secrets.OPEN_ROUTER_API_KEY }}" }

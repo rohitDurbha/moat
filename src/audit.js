@@ -23,6 +23,10 @@ export function guessRole(method, shape) {
   return FREE.test(shape) ? "availability" : "content";
 }
 
+/** Turns the busiest routes of a log into the routes of a policy. */
+export const toRoutes = (routes) =>
+  routes.filter((r) => r.role !== "open" && r.role !== "content").map((r) => ({ match: `${r.method} ${r.shape.replace(/:(n|id|s)\b/g, "*")}`, role: r.role }));
+
 export class Audit {
   constructor({ model = null, refresh = 10 } = {}) {
     Object.assign(this, { model, refresh, visitors: new Map(), read: 0, skipped: 0, first: Infinity, last: -Infinity });
@@ -116,10 +120,7 @@ export class Audit {
       behaviours: tally,
       routes,
       disguised: quiet.sort((a, b) => b.n - a.n).slice(0, 20).map((v) => ({ address: address(v.actor), requests: v.n, score: Math.round(v.score * 1000) / 1000, route: v.top, reasons: v.reasons.map((r) => r.why) })),
-      policy: {
-        mode: "watch",
-        routes: routes.filter((r) => r.role !== "open" && r.role !== "content").map((r) => ({ match: `${r.method} ${r.shape.replace(/:(n|id|s)\b/g, "*")}`, role: r.role })),
-      },
+      policy: { mode: "watch", routes: toRoutes(routes) },
     };
   }
 }
