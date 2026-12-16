@@ -1,6 +1,6 @@
 """Trains the model, tests it and writes src/model.json, docs/results.json and test/fixtures/model-samples.json.
 
-The model never sees a raw number. Each one is first replaced by its rank among the visitors of the same site, because
+The model reads each number twice, once as it is and once as its rank among the visitors of the same site, because
 "two seconds between pages" is odd on one site and ordinary on another. The comparison group is what a real site owner
 has, which is a mix of people and some bots that nobody has labelled.
 
@@ -24,7 +24,7 @@ META = ["source", "session", "group", "label", "kind", "view", "at", "last", "to
 USED = ["gap_median", "gap_spread", "gap_cv", "gap_even", "gap_tail", "gap_floor", "gap_mix", "no_referrer", "follows_links", "post_share",
         "distinct_pages", "top_page_share", "top_page_run", "returns", "beat_cv", "beat_even", "beat_gap", "shapes", "top_shape_share", "walk_share"]
 STAGES = [(5, 0, 11), (20, 12, 34), (60, 35, 10**9)]  # compared with visitors measured at, for visits from, to
-KNOTS = np.linspace(0, 1, 101)
+KNOTS = np.r_[0, .001, .002, .004, .007, np.arange(.01, .991, .01), .993, .996, .998, .999, 1].round(4)  # finer where it is rare
 SHARES = (0.02, 0.1, 0.3)  # how much of the comparison group is bots. Unknown in real life, so training sees all three.
 PARAMS = dict(objective="binary", learning_rate=0.06, num_leaves=31, min_data_in_leaf=80, feature_fraction=0.6, max_bin=127,
               bagging_fraction=0.8, bagging_freq=1, lambda_l2=5, verbose=-1, num_threads=4, seed=7)
@@ -59,8 +59,8 @@ def ranks(x, ref):
         if s is not None: out[:, j] = np.where(np.isnan(x[:, j]), np.nan, (np.searchsorted(s, x[:, j], "left") + np.searchsorted(s, x[:, j], "right")) / 2 / len(s))
     return out
 
-def relative(d, share, size=20000, seed=0, seen=None):
-    """`seen` holds the visitors that the site has already met. By default they are the visitors in `d` itself."""
+def compared(d, share, size=20000, seed=0, seen=None):
+    """The numbers and their ranks. `seen` holds the visitors that the site has already met, by default those in `d`."""
     out = np.full((len(d), len(USED)), np.nan, "float32"); seen = d if seen is None else seen; x = d[USED].to_numpy()
     for s in d.source.unique():
         for view in ("full", "pages", "bare"):
@@ -68,7 +68,7 @@ def relative(d, share, size=20000, seed=0, seen=None):
             for at, lo, hi in STAGES:
                 m = here & d["at"].between(lo, hi).to_numpy()
                 if m.any(): out[m] = ranks(x[m], reference(e, at, share, size, seed))
-    return out
+    return np.hstack([x, out])
 
 # Training
 
@@ -83,7 +83,7 @@ def weights(d):
     return (w / total * share * len(d)).to_numpy()
 
 def fit(d, x):
-    return lgb.train(PARAMS, lgb.Dataset(x, d.label, weight=weights(d), feature_name=USED), ROUNDS)
+    return lgb.train(PARAMS, lgb.Dataset(x, d.label, weight=weights(d), feature_name=(USED + ["rank_" + n for n in USED])[:x.shape[1]]), ROUNDS)
 
 def visits(d, raw, upto=10**9):
     """The highest value each visit reached, which is what matters when a visitor is judged again and again."""
@@ -140,14 +140,14 @@ def export(scorer, path, about):
             l[i] = walk(n["left_child"]); r[i] = walk(n["right_child"]); return i
         walk(t["tree_structure"]); trees.append(dict(f=f, t=th, l=l, r=r, d=d, v=v))
     raws = np.r_[2 * scorer.raws[0] - scorer.raws[2], scorer.raws]
-    json.dump({"features": USED, "stages": [{"at": a, "from": b} for a, b, _ in STAGES], "raws": [round(float(k), 6) for k in raws], "tails": [1.0] + TAILS,
+    json.dump({"features": USED, "stages": [{"at": a, "from": b} for a, b, _ in STAGES], "knots": KNOTS.tolist(), "raws": [round(float(k), 6) for k in raws], "tails": [1.0] + TAILS,
                "thresholds": {"notice": 0.99, "careful": CAREFUL}, "about": about, "trees": trees}, open(path, "w"), separators=(",", ":"))
 
 if __name__ == "__main__":
     d, ALL = load(sys.argv[1] if len(sys.argv) > 1 else ".")
     phase2 = d[(d.source == "study") & d.kind.str.startswith("phase2")].reset_index(drop=True)
     d = d[~((d.source == "study") & d.kind.str.startswith("phase2"))].reset_index(drop=True)
-    rel = {s: relative(d, s) for s in SHARES}
+    rel = {s: compared(d, s) for s in SHARES}
     pick = d.session.map(lambda s: zlib.crc32(s.encode()) % len(SHARES)).to_numpy()
     X = np.choose(pick[:, None], [rel[s] for s in SHARES])  # what training sees
     keep = (d.label >= 0).to_numpy(); site = {s: (d.source == s).to_numpy() & keep for s in ("shop", "library", "study")}
@@ -162,7 +162,7 @@ if __name__ == "__main__":
         r["pages"] = table("same, when the log has no images or scripts", t, p, "pages")
         r["bare"] = table("same, when it has no referrers either", t, p, "bare")
         for share in (.02, .3): r[f"share_{share}"] = table("", t, s.score(rel[share][site[there]]), quiet=True); print(f"  if {100 * share:.0f}% of earlier visitors were bots  ", brief(r[f"share_{share}"]))
-        for size in (100, 300, 1000): r[f"seen_{size}"] = table("", t, s.score(relative(t, .1, size, seed=size)), quiet=True); print(f"  after meeting only {size} people  ", brief(r[f"seen_{size}"]))
+        for size in (100, 300, 1000): r[f"seen_{size}"] = table("", t, s.score(compared(t, .1, size, seed=size)), quiet=True); print(f"  after meeting only {size} people  ", brief(r[f"seen_{size}"]))
         for k in (5, 8, 12, 20, 35, 60): r[f"after_{k}"] = table("", t, p, upto=k, quiet=True); print(f"  within {k} requests  ", brief(r[f"after_{k}"]), flush=True)
         if there == "shop":
             m = ((d.family == "rented") & (d["view"] == "full")).to_numpy(); v = visits(d[m], s.score(rel[.1][m])); r["rented"] = {"n": len(v), "flagged": float((v >= CAREFUL).mean()), "flagged_at_99": float((v >= .99).mean())}
@@ -199,16 +199,17 @@ if __name__ == "__main__":
     raw = np.zeros(len(study)); base = m & (d.family != "declared").to_numpy(); sx = X[site["study"]]
     for a, b in GroupKFold(5).split(study, groups=study.group): raw[b] = fit(pd.concat([d[base], study.iloc[a]], ignore_index=True), np.vstack([X[base], sx[a]])).predict(sx[b], raw_score=True)
     res["study_phase1_by_visitor"] = table("phase 1, other visitors of the study were in training (only the order counts here)", study, raw)
+    alone = Scorer(t, t[USED].to_numpy()); res["study_phase1_without_comparison"] = table("phase 1, same trees without the comparison", study, alone.score(study[USED].to_numpy()))
     final = Scorer(d[keep], X[keep])
     if FINAL:
-        seen = relative(phase2, .1, seen=study)  # the site had met the visitors of phase 1 before
+        seen = compared(phase2, .1, seen=study)  # the site had met the visitors of phase 1 before
         res["study_phase2_without_study"] = table("PHASE 2, the study was not in training", phase2, both.score(seen))
         res["study_phase2"] = table("PHASE 2, phase 1 was in training", phase2, final.score(seen))
 
-    g = pd.Series(final.trees.feature_importance("gain"), USED); g = (g / g.sum()).sort_values(ascending=False); print("\n", g.round(3).to_string()); res["importance"] = g.round(4).to_dict()
+    g = pd.Series(final.trees.feature_importance("gain"), final.trees.feature_name()); g = (g / g.sum()).sort_values(ascending=False); print("\n", g.round(3).to_string()); res["importance"] = g.round(4).to_dict()
     os.makedirs("out", exist_ok=True)
     export(final, "out/model.json", {"trained_on": ["online shop 2019", "university library 2018", "controlled study phase 1"], "visits": int(d[keep].session.nunique())})
     e = d[(d.source == "library") & (d["view"] == "full") & keep]; ref = reference(e, 20, .1)
     q = e[e["at"].between(12, 34) & (e.family == "composed")].sample(60, random_state=3)[USED].to_numpy(); clean = lambda a: [None if np.isnan(v) else float(f"{v:.6g}") for v in a]
-    json.dump({"knots": [None if k is None else clean(k) for k in ref], "samples": [{"x": clean(x), "score": round(float(s), 6)} for x, s in zip(q, final.score(ranks(q, ref)))]}, open("out/model-samples.json", "w"))
+    json.dump({"knots": [None if k is None else clean(k) for k in ref], "samples": [{"x": clean(x), "score": round(float(s), 6)} for x, s in zip(q, final.score(np.hstack([q, ranks(q, ref)])))]}, open("out/model-samples.json", "w"))
     json.dump(res, open("out/results.json", "w"), indent=1)
