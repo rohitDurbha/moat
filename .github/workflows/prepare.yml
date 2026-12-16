@@ -1,7 +1,7 @@
 name: Prepare training data
 on:
   push:
-    paths: [training/prepare.mjs, src/features.js, src/logs.js, .github/workflows/prepare.yml]
+    paths: [training/prepare.mjs, training/compose.mjs, src/features.js, src/logs.js, .github/workflows/prepare.yml]
   workflow_dispatch:
 permissions:
   contents: read

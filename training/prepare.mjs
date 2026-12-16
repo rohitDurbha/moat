@@ -7,6 +7,7 @@ import { createGzip, createGunzip } from "node:zlib";
 import { createHash } from "node:crypto";
 import { FEATURES, IDLE, Visitor, describe } from "../src/features.js";
 import { parseLine, parseTime, splitTarget } from "../src/logs.js";
+import { PageLoads, PLANS, play, random } from "./compose.mjs";
 
 const [source, input, output, extra] = process.argv.slice(2);
 const STEPS = new Set([3, 5, 8, 12, 20, 35, 60, 100, 200]);
@@ -26,6 +27,7 @@ gz.pipe(createWriteStream(output));
 const columns = ["source", "session", "group", "label", "kind", "at", "last", "total", ...FEATURES];
 gz.write(columns.join(",") + "\n");
 const counts = {};
+const pages = new PageLoads();
 
 function emit(session) {
   // session: { id, group, label, kind, rows[] }
@@ -78,10 +80,25 @@ class Sessions {
   close(key, s) {
     s.rows.sort((a, b) => a.t - b.t);
     emit(s);
+    if (s.label === 0) pages.add(s.rows);
     this.open.delete(key);
   }
   end() {
     for (const [k, s] of [...this.open]) this.close(k, s);
+  }
+}
+
+/** Adds bots that drive a real browser, built from page loads that people made on this same site. */
+function compose(each) {
+  pages.finish();
+  console.log("page loads", pages.loads.length, "shapes", pages.shapes.length, "starting pages", pages.starts.length);
+  const r = random(source === "shop" ? 11 : 22);
+  for (const plan of Object.keys(PLANS)) {
+    for (let i = 0; i < each; i++) {
+      const start = pages.loads[0].page.t + r.range(0, 4 * 86400000);
+      const { style, rows } = play(plan, r, pages, start);
+      emit({ id: short(plan + i + source), group: "plan:" + plan, label: 1, kind: `composed:${plan}:${style}`, rows });
+    }
   }
 }
 
@@ -115,6 +132,7 @@ if (source === "shop") {
     if (r) s.add(r.actor, r);
   }
   s.end();
+  compose(1200);
 } else if (source === "library") {
   const kept = {};
   const s = new Sessions((key, r) => {
@@ -143,6 +161,7 @@ if (source === "shop") {
     });
   }
   s.end();
+  compose(1200);
 } else if (source === "study") {
   // input is the unpacked folder. Labels come from the authors, who ran the scripted visitors themselves.
   const { globSync } = await import("node:fs");
@@ -165,7 +184,7 @@ if (source === "shop") {
   for (const f of globSync(`${input}/phase*/data/web_logs/**/*.log`)) {
     for await (const line of lines(f)) {
       const m = LINE.exec(line);
-      if (!m || !label.has(m[7])) continue;
+      if (!m || !(label.has(m[7]) || label.has(m[7] + "_0"))) continue;
       const [method, target] = m[3].split(" ");
       if (!target) continue;
       const [path, query] = splitTarget(target);
@@ -173,10 +192,26 @@ if (source === "shop") {
       byId.get(m[7]).push({ t: parseTime(m[2]), method, path, query, status: Number(m[4]), bytes: Number(m[5]) || 0, ref: m[6] === "-" ? "" : m[6] });
     }
   }
-  for (const [id, rows] of byId) {
+  const write = (id, rows) => {
     const { phase, who } = label.get(id);
+    emit({ id: short(id), group: short(id.replace(/_\d+$/, "")), label: who === "human" ? 0 : 1, kind: `${phase}:${who}`, rows });
+  };
+  for (const [id, rows] of byId) {
     rows.sort((a, b) => a.t - b.t);
-    emit({ id: short(id), group: short(id), label: who === "human" ? 0 : 1, kind: `${phase}:${who}`, rows });
+    if (label.has(id)) {
+      write(id, rows);
+      continue;
+    }
+    // Phase 2 lists visits as <session>_0, <session>_1 and so on. A visit ends after half an hour without a request.
+    const visits = [[]];
+    for (const r of rows) {
+      const v = visits[visits.length - 1];
+      if (v.length && r.t - v[v.length - 1].t > IDLE) visits.push([r]);
+      else v.push(r);
+    }
+    const listed = [...label.keys()].filter((k) => k.startsWith(id + "_")).length;
+    if (listed !== visits.length) console.log("visits", visits.length, "listed", listed);
+    visits.forEach((v, i) => label.has(`${id}_${i}`) && write(`${id}_${i}`, v));
   }
 } else throw new Error("unknown source " + source);
 
