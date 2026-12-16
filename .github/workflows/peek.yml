@@ -1,0 +1,14 @@
+name: Peek
+on: { push: { paths: [.github/workflows/peek.yml] } }
+permissions: { contents: read }
+jobs:
+  peek:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsSL -A "moat-research (+https://github.com/rohitDurbha/moat)" -o study.zip https://www.kaggle.com/api/v1/datasets/download/subradeepdas02/web-bot-detection-datsset
+          unzip -q study.zip -d raw; cd raw/phase2
+          for f in annotations/*/*; do echo "== $f"; file "$f"; head -4 "$f"; awk '{print $2}' "$f" | sort | uniq -c; done
+          echo "== bots"; head -5 data/web_logs/bots/*.log | cut -c1-330
+          echo "== humans"; head -4 data/web_logs/humans/access_24-25_11.log | cut -c1-330
+          id=$(head -1 annotations/humans_and_advanced_bots/humans_and_advanced_bots | awk '{print $1}'); echo "id $id"; grep -rl "$id" data | head -3; grep -rh "$id" data/web_logs | head -2 | cut -c1-330
