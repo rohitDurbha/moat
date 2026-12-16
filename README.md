@@ -21,6 +21,22 @@ npx github:rohitDurbha/moat audit access.log
 
 It reports how many requests came from bots that say so, how many came from bots that look like people, which addresses they care about, and how much work shared answers would have saved. The [website](https://rohitdurbha.github.io/moat/#log) does the same inside a browser tab.
 
+I ran it on a public log with 10.4 million requests from an online shop. It took three and a half minutes on a free GitHub machine, and this is part of what it printed.
+
+```
+Bots that say so          1,121,555  10.8%
+Bots that look like people   68,183  0.7%
+
+Sharing each answer for 10 seconds turns 2,455,900 page requests into 1,926,275, 21.6% fewer.
+
+Bots that look like people
+  5.160.x.x           13,526  Opened 176 different pages of the same kind
+  172.20.x.x          11,237  Keeps asking for one page, about every 34 seconds
+  34.247.x.x           6,830  Keeps asking for one page, about every 60 seconds
+```
+
+This shop was also part of the training data, so treat it as an example of the output and look at the evaluation for the fair numbers.
+
 ## Put it in front of your site
 
 ```
@@ -89,6 +105,7 @@ Please read these numbers with two things in mind. The bots in the table are put
 * Somebody with a thousand real accounts still holds a thousand tickets in a draw. Moat works best where an account costs something, such as a verified phone or a license number.
 * It cannot stop a booking from being resold. Put a name on the booking if resale is your problem.
 * It keeps its state in memory, so one running copy should see all the traffic for a site.
+* A crawler that opens every page only once gains nothing new from shared answers, and neither does your server. Moat helps an archive most when the same pages are asked for again and again.
 * It is not a shield against floods of traffic, so keep the network protection you have.
 
 Waiting rooms, bot detection and lotteries all existed before Moat. [docs/alternatives.md](docs/alternatives.md) compares them fairly and says when you should choose something else.
