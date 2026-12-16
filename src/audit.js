@@ -1,0 +1,125 @@
+// Reads a site's own access log and reports what automated visitors cost it and what Moat would change.
+// It runs wherever the log is, in a terminal or in a browser tab, and sends nothing anywhere.
+
+import { Visitor, describe, kindOf, shapeOf, IDLE } from "./features.js";
+import { explain } from "./behaviours.js";
+import { parseLine } from "./logs.js";
+
+const DECLARED = /bot\b|bot[\/;_-]|crawl|spider|slurp|facebookexternalhit|whatsapp|telegram|monitor|uptime|pingdom|curl|wget|python|okhttp|go-http|httpclient|scrapy|headless/i;
+const ACTION = [
+  [/log-?in|sign-?in|auth|session|password|voucher|coupon|gift-?card/i, "login"],
+  [/hold|reserve|cart|basket|lock|seat-?select/i, "hold"],
+  [/book|checkout|purchase|buy|order|claim|confirm|enroll|register-for/i, "claim"],
+  [/apply|application|submit|contact|enquir|inquir|comment|review|signup|sign-?up/i, "submit"],
+];
+const FREE = /avail|seat|slot|stock|inventor|calendar|schedule|showtime|timetable|dates?\b|times?\b|appointment|court|tee-?time|listing|vacanc/i;
+
+/** A first guess at the role of a route from its name. People should read it before using it. */
+export function guessRole(method, shape) {
+  if (method !== "GET" && method !== "HEAD") {
+    for (const [re, role] of ACTION) if (re.test(shape)) return role;
+    return "open";
+  }
+  return FREE.test(shape) ? "availability" : "content";
+}
+
+export class Audit {
+  constructor({ model = null, refresh = 10 } = {}) {
+    Object.assign(this, { model, refresh, visitors: new Map(), read: 0, skipped: 0, first: Infinity, last: -Infinity });
+    this.routes = new Map();
+    this.beats = new Map(); // address -> last beat seen
+    this.distinct = 0; // answers the site would have made if every answer lived `refresh` seconds
+    this.pages = 0;
+    this.done = [];
+  }
+
+  line(text) {
+    const r = parseLine(text);
+    if (!r) {
+      if (text.trim()) this.skipped++;
+      return;
+    }
+    this.add(r);
+  }
+
+  add(r) {
+    this.read++;
+    if (r.t < this.first) this.first = r.t;
+    if (r.t > this.last) this.last = r.t;
+    let v = this.visitors.get(r.actor);
+    if (v && r.t - v.recent.last > IDLE) {
+      this.close(r.actor, v);
+      v = undefined;
+    }
+    if (!v) {
+      v = { actor: r.actor, agent: r.agent, recent: new Visitor(), top: new Map(), n: 0, peak: 0, from: r.t };
+      this.visitors.set(r.actor, v);
+    }
+    v.recent.add(r);
+    v.n++;
+    if (this.model && (v.n === 5 || v.n === 20 || v.n % 50 === 0)) v.peak = Math.max(v.peak, this.model.score(describe(v.recent)));
+    const kind = kindOf(r.path);
+    if (kind === "page" || kind === "call") {
+      this.pages++;
+      const shape = shapeOf(r.path);
+      const id = `${r.method === "HEAD" ? "GET" : r.method} ${shape}`;
+      const route = this.routes.get(id) ?? { id, method: r.method, shape, requests: 0, automated: 0 };
+      route.requests++;
+      this.routes.set(id, route);
+      v.top.set(id, (v.top.get(id) ?? 0) + 1);
+      if (r.method === "GET") {
+        const address = r.path + "?" + r.query;
+        const beat = Math.floor(r.t / (this.refresh * 1000));
+        if (this.beats.get(address) !== beat) {
+          this.beats.set(address, beat);
+          this.distinct++;
+        }
+      } else this.distinct++;
+    }
+  }
+
+  close(key, v) {
+    this.visitors.delete(key);
+    if (v.recent.length < 3) {
+      this.done.push({ n: v.n, score: null, small: true, declared: DECLARED.test(v.agent) });
+      return;
+    }
+    const x = describe(v.recent);
+    const score = this.model ? Math.max(v.peak, this.model.score(x)) : null;
+    const declared = DECLARED.test(v.agent);
+    const automated = declared || (score !== null && score >= this.model.thresholds.careful);
+    if (automated) for (const [id, n] of v.top) this.routes.get(id).automated += n;
+    this.done.push({ n: v.n, score, declared, automated, actor: v.actor, agent: v.agent, from: v.from, to: v.recent.last, reasons: explain(x), top: [...v.top].sort((a, b) => b[1] - a[1])[0]?.[0] });
+  }
+
+  finish({ hide = true } = {}) {
+    for (const [k, v] of [...this.visitors]) this.close(k, v);
+    const sum = (f) => this.done.reduce((a, v) => a + (f(v) ? v.n : 0), 0);
+    const address = (a) => {
+      const ip = a.slice(0, a.indexOf("|"));
+      return hide ? ip.replace(/(\d+)\.(\d+)$/, "x.x").replace(/(:[0-9a-f]*){4}$/i, ":x") : ip;
+    };
+    const routes = [...this.routes.values()].sort((a, b) => b.requests - a.requests).slice(0, 25).map((r) => ({ ...r, role: guessRole(r.method, r.shape) }));
+    const quiet = this.done.filter((v) => v.automated && !v.declared);
+    const tally = {};
+    for (const v of this.done) if (v.automated) for (const b of v.reasons) tally[b.name] = (tally[b.name] ?? 0) + 1;
+    return {
+      requests: this.read,
+      unreadable: this.skipped,
+      from: new Date(this.first).toISOString(),
+      to: new Date(this.last).toISOString(),
+      sessions: this.done.length,
+      requests_from: { declared_bots: sum((v) => v.declared), disguised_bots: sum((v) => v.automated && !v.declared), everyone_else: sum((v) => !v.declared && !v.automated) },
+      page_requests: this.pages,
+      page_requests_with_shared_answers: this.distinct,
+      refresh: this.refresh,
+      behaviours: tally,
+      routes,
+      disguised: quiet.sort((a, b) => b.n - a.n).slice(0, 20).map((v) => ({ address: address(v.actor), requests: v.n, score: Math.round(v.score * 1000) / 1000, route: v.top, reasons: v.reasons.map((r) => r.why) })),
+      policy: {
+        mode: "watch",
+        routes: routes.filter((r) => r.role !== "open" && r.role !== "content").map((r) => ({ match: `${r.method} ${r.shape.replace(/:(n|id|s)\b/g, "*")}`, role: r.role })),
+      },
+    };
+  }
+}

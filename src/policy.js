@@ -40,6 +40,14 @@ function compile(match) {
   return { method: method.toUpperCase(), test: new RegExp(`^${body}/?$`), names };
 }
 
+const plain = (s) => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s; // a broken escape is kept as it came
+  }
+};
+
 export function definePolicy(input) {
   const policy = { ...DEFAULTS, ...input };
   const bad = [];
@@ -59,7 +67,7 @@ export function definePolicy(input) {
     for (const r of policy.routes) {
       if (r.compiled.method !== "*" && r.compiled.method !== method && !(r.compiled.method === "GET" && method === "HEAD")) continue;
       const m = r.compiled.test.exec(path);
-      if (m) return { route: r, params: Object.fromEntries(r.compiled.names.map((n, i) => [n, decodeURIComponent(m[i + 1])])) };
+      if (m) return { route: r, params: Object.fromEntries(r.compiled.names.map((n, i) => [n, plain(m[i + 1])])) };
     }
     return null;
   };
