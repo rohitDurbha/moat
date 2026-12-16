@@ -8,7 +8,7 @@ export const IDLE = 30 * 60 * 1000; // a visitor who returns after this long sta
 export const FEATURES = [
   "requests", "minutes", "per_minute", "visit_ratio",
   "gap_median", "gap_spread", "gap_cv", "gap_even", "burst_max",
-  "page_share", "image_share", "code_share", "extras_per_page",
+  "page_share", "call_share", "image_share", "code_share", "extras_per_page",
   "no_referrer", "follows_links", "head_share", "post_share",
   "redirect_share", "miss_share", "fault_share", "unchanged_share",
   "distinct_pages", "top_page_share", "top_page_run", "beat_cv", "beat_gap",
@@ -22,10 +22,13 @@ const MEDIA = /\.(mp4|webm|mp3|ogg|m4a|pdf|zip)$/i;
 const IMAGE_DIR = /^\/(?:[a-z]{1,3}\/)?(images?|img|thumbs?|thumbnails?|avatars?|pictures?|photos?|media|icons?)\//i;
 const CODE_DIR = /^\/(?:[a-z]{1,3}\/)?(static|assets?|css|js|scripts?|styles?|fonts?|dist|_next|build)\//i;
 
+const CALL = /^\/(?:[a-z]{1,3}\/)?(api|ajax|graphql|rpc|v\d|_data)(\/|$)/i;
+
 export function kindOf(path) {
   if (IMAGE.test(path) || IMAGE_DIR.test(path)) return "image";
   if (CODE.test(path) || CODE_DIR.test(path)) return "code";
   if (MEDIA.test(path)) return "file";
+  if (CALL.test(path)) return "call";
   return "page";
 }
 
@@ -76,11 +79,12 @@ export class Visitor {
     if (r.path === "/robots.txt") return this;
     this.total++;
     const kind = kindOf(r.path);
+    const content = kind === "page" || kind === "call"; // what a person would come for
     this.items.push({
       t: Math.floor(r.t / 1000), kind, method: r.method, status: r.status || 200,
-      page: kind === "page" ? r.path + (r.query ? "?" + r.query : "") : null,
+      page: content ? r.path + (r.query ? "?" + r.query : "") : null,
       path: r.path, query: !!r.query, ref: r.ref,
-      shape: kind === "page" ? shapeOf(r.path) : null,
+      shape: content ? shapeOf(r.path) : null,
     });
     if (this.items.length > WINDOW) this.items.shift();
     return this;
@@ -121,7 +125,7 @@ export function describe(visitor) {
   const gaps = [];
   for (let i = 1; i < starts.length; i++) gaps.push(starts[i] - starts[i - 1]);
 
-  const c = { page: 0, image: 0, code: 0, file: 0 };
+  const c = { page: 0, call: 0, image: 0, code: 0, file: 0 };
   let noRef = 0, follows = 0, withRef = 0, head = 0, post = 0, redirect = 0, miss = 0, fault = 0, same = 0, query = 0;
   const seen = new Set(), pages = [], hours = new Set();
   for (const r of it) {
@@ -140,7 +144,7 @@ export function describe(visitor) {
     else if (r.status >= 400) miss++;
     else if (r.status >= 300) redirect++;
     if (r.query) query++;
-    if (r.kind === "page") pages.push(r);
+    if (r.page !== null) pages.push(r);
     hours.add(Math.floor(r.t / 3600));
   }
 
@@ -151,6 +155,7 @@ export function describe(visitor) {
     visit_ratio: starts.length / n,
     burst_max: Math.log1p(burstMax),
     page_share: c.page / n,
+    call_share: c.call / n,
     image_share: c.image / n,
     code_share: c.code / n,
     extras_per_page: Math.log1p((c.image + c.code) / Math.max(1, c.page)),

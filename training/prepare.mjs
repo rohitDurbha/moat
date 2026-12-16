@@ -1,0 +1,185 @@
+// Reads the three public data sets and writes one row per visitor snapshot.
+// The behaviour numbers come from src/features.js, the same file that runs in production.
+// usage: node training/prepare.mjs <source> <input> <output.csv.gz> [extra]
+import { createReadStream, createWriteStream, readFileSync } from "node:fs";
+import { createInterface } from "node:readline";
+import { createGzip, createGunzip } from "node:zlib";
+import { createHash } from "node:crypto";
+import { FEATURES, IDLE, Visitor, describe } from "../src/features.js";
+import { parseLine, parseTime, splitTarget } from "../src/logs.js";
+
+const [source, input, output, extra] = process.argv.slice(2);
+const STEPS = new Set([3, 5, 8, 12, 20, 35, 60, 100, 200]);
+const short = (s) => createHash("sha256").update("moat" + s).digest("hex").slice(0, 12);
+
+// Names that robots give themselves. Used only for labels, never as an input to the model.
+const DECLARED =
+  /bot\b|bot[\/;_-]|crawl|spider|slurp|archiver|facebookexternalhit|whatsapp|telegram|preview|monitor|uptime|pingdom|curl|wget|python|java\/|okhttp|go-http|libwww|httpclient|scrapy|phantom|headless|feed|fetch|scan|checker|validator|lighthouse|google-|mediapartners|bingpreview|yandex|baidu|sogou|semrush|ahrefs|mj12|dotbot|petal|seznam|exabot|qwant|duckduck/i;
+const family = (agent) => {
+  const m = /([a-z][\w.-]*(?:bot|crawler|spider|slurp|archiver|preview|monitor|checker|fetcher|feed\w*)[\w-]*)/i.exec(agent);
+  return (m ? m[1] : agent.split(/[\/ ]/)[0] || "unnamed").toLowerCase().replace(/[\d.]+$/, "");
+};
+const RENTED = /amazonaws|googleusercontent|compute|cloud|hosting|hosted|server|vps|dedicated|ovh|hetzner|your-server|digitalocean|linode|contabo|leaseweb|azure|static\.\d+.*clients|datacenter|colo/i;
+
+const gz = createGzip();
+gz.pipe(createWriteStream(output));
+const columns = ["source", "session", "group", "label", "kind", "at", "last", "total", ...FEATURES];
+gz.write(columns.join(",") + "\n");
+const counts = {};
+
+function emit(session) {
+  // session: { id, group, label, kind, rows[] }
+  if (session.rows.length < 3) return;
+  const v = new Visitor();
+  const out = [];
+  let n = 0;
+  for (const r of session.rows) {
+    v.add(r);
+    if (v.length === 0) continue;
+    n = v.length;
+    if (STEPS.has(v.total) || r === session.rows[session.rows.length - 1]) out.push([v.total, describe(v)]);
+  }
+  if (n < 3) return;
+  const total = v.total;
+  const seen = new Set();
+  for (const [at, f] of out) {
+    if (seen.has(at)) continue;
+    seen.add(at);
+    const nums = Array.from(f, (x) => (Number.isNaN(x) ? "" : Math.round(x * 1e5) / 1e5));
+    gz.write([source, session.id, session.group, session.label, session.kind, at, at === total ? 1 : 0, total, ...nums].join(",") + "\n");
+  }
+  counts[session.kind] = (counts[session.kind] ?? 0) + 1;
+}
+
+/** Splits each visitor's requests into sessions and hands every finished session on. */
+class Sessions {
+  constructor(tag) {
+    this.tag = tag;
+    this.open = new Map();
+    this.n = 0;
+    this.clock = 0;
+  }
+  add(key, r, sort) {
+    let s = this.open.get(key);
+    if (s && r.t - s.last > IDLE) {
+      this.close(key, s);
+      s = undefined;
+    }
+    if (!s) {
+      const tag = this.tag(key, r);
+      if (tag === null) return;
+      s = { ...tag, id: short(key + "#" + this.n++), rows: [], last: r.t };
+      this.open.set(key, s);
+    }
+    s.last = Math.max(s.last, r.t);
+    if (s.rows.length < 4000) s.rows.push(r);
+    if (++this.clock % 200000 === 0) for (const [k, o] of this.open) if (r.t - o.last > IDLE) this.close(k, o);
+  }
+  close(key, s) {
+    s.rows.sort((a, b) => a.t - b.t);
+    emit(s);
+    this.open.delete(key);
+  }
+  end() {
+    for (const [k, s] of [...this.open]) this.close(k, s);
+  }
+}
+
+async function* lines(path) {
+  let stream = createReadStream(path);
+  if (path.endsWith(".gz")) stream = stream.pipe(createGunzip());
+  for await (const line of createInterface({ input: stream, crlfDelay: Infinity })) yield line;
+}
+
+if (source === "shop") {
+  const hosts = new Map();
+  for await (const line of lines(extra)) {
+    const [ip, host] = line.split(",");
+    if (host) hosts.set(ip, host);
+  }
+  const kept = {};
+  const s = new Sessions((key, r) => {
+    const ip = key.slice(0, key.indexOf("|"));
+    const host = hosts.get(ip) ?? "";
+    if (DECLARED.test(r.agent) || !r.agent) {
+      const f = family(r.agent);
+      kept[f] = (kept[f] ?? 0) + 1;
+      return kept[f] > 2500 ? null : { group: "bot:" + f, label: 1, kind: "declared" };
+    }
+    if (RENTED.test(host)) return { group: "ip:" + short(ip), label: -1, kind: "rented" };
+    // Keep one in three of the many ordinary visitors, chosen by address so a visitor is always in or out.
+    return parseInt(short(ip).slice(0, 6), 16) % 3 ? null : { group: "ip:" + short(ip), label: 0, kind: "browser" };
+  });
+  for await (const line of lines(input)) {
+    const r = parseLine(line);
+    if (r) s.add(r.actor, r);
+  }
+  s.end();
+} else if (source === "library") {
+  const kept = {};
+  const s = new Sessions((key, r) => {
+    if (DECLARED.test(r.agent) || !r.agent || r.agent === "-") {
+      const f = family(r.agent);
+      kept[f] = (kept[f] ?? 0) + 1;
+      return kept[f] > 2500 ? null : { group: "bot:" + f, label: 1, kind: "declared" };
+    }
+    return { group: "ip:" + short(key.slice(0, key.indexOf("|"))), label: 0, kind: "browser" };
+  });
+  for await (const line of lines(input)) {
+    const i = line.indexOf(":{");
+    if (i < 0) continue;
+    let o;
+    try {
+      o = JSON.parse(line.slice(i + 1).replace(/,\s*$/, "").replace(/\}\}\s*$/, "}"));
+    } catch {
+      continue;
+    }
+    if (!o.method || !o.resource) continue;
+    const [path, query] = splitTarget(o.resource);
+    const agent = o.useragent ?? "";
+    s.add(`${o.ip}|${agent}`, {
+      t: Date.parse(o.timestamp), method: o.method, path, query, status: Number(o.response), bytes: Number(o.bytes) || 0,
+      ref: o.referrer === "-" ? "" : (o.referrer ?? ""), agent,
+    });
+  }
+  s.end();
+} else if (source === "study") {
+  // input is the unpacked folder. Labels come from the authors, who ran the scripted visitors themselves.
+  const { globSync } = await import("node:fs");
+  const label = new Map();
+  for (const f of globSync(`${input}/phase*/annotations/**/*`)) {
+    let text;
+    try {
+      text = readFileSync(f, "utf8");
+    } catch {
+      continue;
+    }
+    const phase = /phase\d/.exec(f)[0];
+    for (const l of text.split(/\r?\n/)) {
+      const [id, ...w] = l.trim().split(/\s+/);
+      if (id && w.length) label.set(id, { phase, who: w.join("_") });
+    }
+  }
+  const byId = new Map();
+  const LINE = /^(\S*) \S+ \[([^\]]+)\] "([^"]*)" (\d{3}) (\S+) "([^"]*)" (\S+) "([^"]*)"/;
+  for (const f of globSync(`${input}/phase*/data/web_logs/**/*.log`)) {
+    for await (const line of lines(f)) {
+      const m = LINE.exec(line);
+      if (!m || !label.has(m[7])) continue;
+      const [method, target] = m[3].split(" ");
+      if (!target) continue;
+      const [path, query] = splitTarget(target);
+      if (!byId.has(m[7])) byId.set(m[7], []);
+      byId.get(m[7]).push({ t: parseTime(m[2]), method, path, query, status: Number(m[4]), bytes: Number(m[5]) || 0, ref: m[6] === "-" ? "" : m[6] });
+    }
+  }
+  for (const [id, rows] of byId) {
+    const { phase, who } = label.get(id);
+    rows.sort((a, b) => a.t - b.t);
+    emit({ id: short(id), group: short(id), label: who === "human" ? 0 : 1, kind: `${phase}:${who}`, rows });
+  }
+} else throw new Error("unknown source " + source);
+
+gz.end();
+await new Promise((r) => gz.on("close", r));
+console.log(source, counts);

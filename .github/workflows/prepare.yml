@@ -1,0 +1,44 @@
+name: Prepare training data
+on:
+  push:
+    paths: [training/prepare.mjs, src/features.js, src/logs.js, .github/workflows/prepare.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: prepare, cancel-in-progress: true }
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: { source: [shop, library, study] }
+    env:
+      NODE_OPTIONS: --max-old-space-size=13000
+      AGENT: moat-research (+https://github.com/rohitDurbha/moat)
+      ZENODO: https://zenodo.org/api/records/3477932/files
+      KAGGLE: https://www.kaggle.com/api/v1/datasets/download
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Online shop logs (CC0)
+        if: matrix.source == 'shop'
+        run: |
+          curl -fsSL -A "$AGENT" -o shop.zip "$KAGGLE/eliasdabbas/web-server-access-logs"
+          unzip -q shop.zip -d raw && ls -la raw
+          node training/prepare.mjs shop raw/access.log shop.csv.gz raw/client_hostname.csv
+      - name: Library logs (CC BY 4.0, Lagopoulos and Tsoumakas)
+        if: matrix.source == 'library'
+        run: |
+          curl -fsSL -A "$AGENT" -o raw.json "$ZENODO/public_v2.json/content"
+          node training/prepare.mjs library raw.json library.csv.gz
+      - name: Controlled study (Iliou and others)
+        if: matrix.source == 'study'
+        run: |
+          curl -fsSL -A "$AGENT" -o study.zip "$KAGGLE/subradeepdas02/web-bot-detection-datsset"
+          unzip -q study.zip -d raw
+          node training/prepare.mjs study raw study.csv.gz
+      - run: ls -la *.csv.gz && zcat ${{ matrix.source }}.csv.gz | head -3
+      - uses: actions/upload-artifact@v5
+        with: { name: "${{ matrix.source }}", path: "${{ matrix.source }}.csv.gz", retention-days: 14 }
