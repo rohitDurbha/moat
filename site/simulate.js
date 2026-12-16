@@ -13,11 +13,11 @@ export const SCENES = {
     story: "A shop releases 64 pairs. Bots refresh the product page three times a second.",
   },
   courts: {
-    name: "Tennis courts", unit: "court hours", kind: "freed", places: 48, each: 1, people: 60, bots: 12, check: 2, visit: 360, draw: 600, perDay: 2,
+    name: "Tennis courts", unit: "court hours", kind: "freed", places: 48, each: 1, people: 60, bots: 12, check: 2, visit: 300, draw: 300, perDay: 2,
     story: "Canceled hours come back through the evening. Bots look every two seconds, people every few minutes.",
   },
   tests: {
-    name: "Driving tests", unit: "test dates", kind: "freed", places: 48, each: 1, people: 90, bots: 20, check: 2, visit: 900, draw: 900, perDay: 1,
+    name: "Driving tests", unit: "test dates", kind: "freed", places: 48, each: 1, people: 90, bots: 20, check: 2, visit: 600, draw: 300, perDay: 1,
     story: "Canceled test dates reappear without warning. Resellers check every two seconds and take each one at once.",
   },
   jobs: {

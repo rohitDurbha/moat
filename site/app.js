@@ -120,7 +120,7 @@ fetch("results.json").then((r) => (r.ok ? r.json() : null)).then((r) => {
   const body = $("results-body");
   body.append(...r.intro.map((t) => Object.assign(el("p", t), { style: "margin-top:16px;max-width:64ch" })));
   const key = el("ul", undefined, "bars-key");
-  key.innerHTML = '<li class="real"><i></i>Recorded bots</li><li><i></i>Bots we put together from recorded pages</li>';
+  key.innerHTML = '<li><i></i>Bots put together from recorded pages</li><li class="real"><i></i>Bots recorded in a study</li>';
   const bars = el("div", undefined, "bars");
   for (const b of r.bars) {
     const row = el("div", undefined, "bar" + (b.real ? " real" : "")), track = el("div", undefined, "track"), fill = el("div", undefined, "fill");

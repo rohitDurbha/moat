@@ -1,15 +1,15 @@
 # Moat
 
-Some sites are watched all day by bots that people build for themselves. A bot asks a cinema for its seat map every second and books the moment a seat comes back. Another one takes every cancelled tennis court, or sends a thousand job applications before lunch. Most defences try to work out which visitors are bots, and everyone else ends up clicking on pictures of traffic lights.
+Some sites are watched all day by bots that people build for themselves. A bot asks a cinema for its seat map every second and books the moment a seat comes back. Another one takes every canceled tennis court, or sends a thousand job applications before lunch. Most defences try to work out which visitors are bots, and everyone else ends up clicking on pictures of traffic lights.
 
 Moat starts from a different question, which is what a bot gains by being fast. It stands in front of your site and takes that gain away.
 
 * **Everyone gets the same answer at the same moment.** The seat map is renewed every few seconds for all visitors together, so asking a thousand times shows nothing new and costs your server nothing.
-* **A contested place goes to a draw.** When several people want the same thing, Moat collects requests for a short while and picks at random. Anyone can check the result afterwards.
+* **A contested place goes to a draw.** When several people want the same thing, Moat collects requests for a short while and picks at random, and anyone can check the result afterwards.
 * **Each account has sensible limits.** This covers unpaid holds, repeated forms and failed logins.
-* **You can see who is watching.** A small model compares each visitor with the others on your site and explains in plain words what stood out. It never turns anyone away by itself.
+* **You can see who is watching.** A small model compares each visitor with the others on your site and explains in plain words what stood out. The score never turns anyone away by itself.
 
-Nobody has to solve a puzzle. [Try the live demo](https://rohitdurbha.github.io/moat/), where the real code runs in your browser against a made-up crowd.
+Nobody has to solve a puzzle at any point. You can [try the live demo](https://rohitdurbha.github.io/moat/), where the real code runs in your browser against a made-up crowd.
 
 ## See whether you have the problem
 
@@ -28,9 +28,9 @@ npx github:rohitDurbha/moat suggest access.log > policy.json
 npx github:rohitDurbha/moat proxy --to http://localhost:3000 --policy policy.json
 ```
 
-Moat begins in watch mode. It changes nothing and writes down what it would have done. When you are happy with the record, add `--act`.
+Moat begins in watch mode, where it changes nothing and writes down what it would have done. When you are happy with the record, add `--act`.
 
-There is also a container image, a middleware for Node and a Worker for Cloudflare, and none of them needs a payment card. [docs/deploy.md](docs/deploy.md) walks through each one.
+There is also a container image, a middleware for Node and a Worker for Cloudflare, and none of them needs a payment card. You will find the steps for each one in [docs/deploy.md](docs/deploy.md).
 
 ## One engine for many kinds of sites
 
@@ -48,7 +48,7 @@ Moat knows nothing about cinemas or job boards. A small policy file says which a
 | Class registration | Wait for a place in a full class | [classes](presets/classes.json) |
 | Archives and publishers | Copy every page until the server struggles | [archive](presets/archive.json) |
 
-[docs/policies.md](docs/policies.md) explains how to write your own.
+If yours is missing, [docs/policies.md](docs/policies.md) explains how to write your own policy.
 
 ## Watch it work
 
@@ -65,13 +65,26 @@ Behind Moat    people got 9 of 10 seats, bots got 1, and the site drew the seat 
 
 ## How good is the model?
 
-RESULTS
+The model was trained on one website and tested on another, and then the other way round. These are the lower numbers of the two directions.
+
+| What the bot does | Recognized |
+| --- | --- |
+| Watches one page for a change | 96% |
+| Waits on a page and then rushes to book | 96% |
+| Sends the same form again and again | 94% |
+| Goes round a short list of pages | 85% |
+| Opens every page of one kind | 65% |
+| Follows links and pauses like a person | 1% |
+
+It wrongly flagged between 0.1% and 1.4% of ordinary visits on those two sites, and one decision takes about 0.03 milliseconds.
+
+Please read these numbers with two things in mind. The bots in the table are put together from recorded page loads, because public data has almost no recordings of disguised bots. I also tried Moat on 84 recorded visits by scripted browsers that were built to pass as people in a controlled study, and it recognized none of them. With examples from the same site in training it ranked them well, but a new site does not have such examples. That result is why Moat does not depend on recognizing anyone, and why the shared answers and the draw do the real work.
 
 [docs/evaluation.md](docs/evaluation.md) has every number, including the bad ones.
 
 ## What it cannot do
 
-* Somebody with a thousand real accounts still holds a thousand tickets in a draw. Moat works best where an account costs something, such as a verified phone or a licence number.
+* Somebody with a thousand real accounts still holds a thousand tickets in a draw. Moat works best where an account costs something, such as a verified phone or a license number.
 * It cannot stop a booking from being resold. Put a name on the booking if resale is your problem.
 * It keeps its state in memory, so one running copy should see all the traffic for a site.
 * It is not a shield against floods of traffic, so keep the network protection you have.
@@ -82,4 +95,4 @@ Waiting rooms, bot detection and lotteries all existed before Moat. [docs/altern
 
 The draw follows an idea from [a paper by Hakimov, Heller, Kübler and Kurino](https://www.aeaweb.org/doi/10.1257/aer.20191204) about booking systems that scalpers cannot profit from. The model was trained on access logs shared by Elias Dabbas, by Athanasios Lagopoulos and Grigorios Tsoumakas (CC BY 4.0), and on the controlled study by Christos Iliou and colleagues.
 
-Moat is released under the Apache 2.0 licence. Built by [Rohit Durbha](https://github.com/rohitDurbha).
+Moat was built by [Rohit Durbha](https://github.com/rohitDurbha) and is released under the Apache 2.0 license.

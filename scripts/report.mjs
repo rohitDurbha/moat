@@ -86,7 +86,9 @@ ${study(r.study_phase2_without_study).join("\n")}
 ${head(["Second phase, first phase in training", "Visits", "Recognized", "Ranking quality (0.5 is guessing)"])}
 ${study(r.study_phase2).join("\n")}
 
-People wrongly flagged were ${pct(r.study_phase2_without_study.false_alarms, 1)} and ${pct(r.study_phase2.false_alarms, 1)} of ${r.study_phase2.people}.` : "This part is filled in by the final run."}
+People wrongly flagged were ${pct(r.study_phase2_without_study.false_alarms, 1)} and ${pct(r.study_phase2.false_alarms, 1)} of ${r.study_phase2.people}.
+
+In short, the model does not find a careful imitation on a site it has never seen. Once it has labeled examples from that site, it ranks such visitors well and recognizes part of them at the strict limit. A site owner who can label some visits would therefore gain a lot from training again, and that is the clearest next step for this project.` : "This part is filled in by the final run."}
 
 ## Limits
 
@@ -106,7 +108,7 @@ writeFileSync("site/results.json", JSON.stringify({
   intro: [
     "Moat also estimates how unusual each visit is for your own site, so that you can see who is watching. The model was trained on one website and tested on another, and these are the lower results of the two directions.",
   ],
-  bars: [...ORDER.filter((k) => k !== "declared").map(bar), ...(r.study_phase2 ? [{ name: "Scripted browsers in a study, browsing like the people beside them", value: caught().got / caught().all, real: true }] : [])],
+  bars: [...ORDER.filter((k) => k !== "declared").map(bar), ...(r.study_phase2 ? [{ name: "Scripted browsers in a study, built to act like people", value: caught().got / caught().all, real: true }] : [])],
   notes: [
     `At this setting it wrongly flagged ${pct(Math.min(a.full.false_alarms, b.full.false_alarms), 1)} to ${pct(Math.max(a.full.false_alarms, b.full.false_alarms), 1)} of ordinary visits. The bots in this chart are put together from page loads that real people made, because public data has almost no recordings of disguised bots.`,
     ...(r.study_phase2 ? [study2()] : []),
@@ -120,5 +122,5 @@ function caught() {
 
 function study2() {
   const { got, all } = caught();
-  return `The last bar is the hardest test, with ${all} recorded visits by scripted browsers that were built to pass as people. Moat recognized ${got} of them. This is why the score is only a hint, and why the shared answers and the draw do the real work.`;
+  return `The last bar is the hardest test, with ${all} recorded visits by scripted browsers that were built to pass as people. Moat recognized ${got || "none"} of them. This is why the score is only a hint, and why the shared answers and the draw do the real work.`;
 }
