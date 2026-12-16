@@ -1,5 +1,5 @@
 // Reads the three public data sets and writes one row per visitor snapshot.
-// The behaviour numbers come from src/features.js, the same file that runs in production.
+// The behavior numbers come from src/features.js, the same file that runs in production.
 // usage: node training/prepare.mjs <source> <input> <output.csv.gz> [extra]
 import { createReadStream, createWriteStream, readFileSync } from "node:fs";
 import { createInterface } from "node:readline";

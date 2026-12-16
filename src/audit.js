@@ -2,7 +2,7 @@
 // It runs wherever the log is, in a terminal or in a browser tab, and sends nothing anywhere.
 
 import { Visitor, Sight, describe, kindOf, shapeOf, IDLE } from "./features.js";
-import { explain, saysBot } from "./behaviours.js";
+import { explain, saysBot } from "./behaviors.js";
 import { parseLine } from "./logs.js";
 
 const ACTION = [
@@ -140,7 +140,7 @@ export class Audit {
       page_requests_with_shared_answers: this.distinct,
       refresh: this.refresh,
       compared: this.done.some((v) => v.score !== null), // false when there were too few visitors to say what is usual
-      behaviours: tally,
+      behaviors: tally,
       routes,
       disguised: quiet.sort((a, b) => b.n - a.n).slice(0, 20).map((v) => ({ address: address(v.actor), requests: v.n, score: Math.round(v.score * 1000) / 1000, route: v.top, reasons: v.reasons.map((r) => r.why) })),
       policy: { mode: "watch", routes: toRoutes(routes) },

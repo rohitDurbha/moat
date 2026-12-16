@@ -9,16 +9,16 @@ export const SCENES = {
     story: "Seats for an opening night go on sale. Bots ask for the seat map twice a second and book the moment it opens.",
   },
   shoes: {
-    name: "Limited trainers", unit: "pairs", kind: "sale", places: 64, each: 1, people: 400, bots: 120, check: 0.3,
+    name: "Limited sneakers", unit: "pairs", kind: "sale", places: 64, each: 1, people: 400, bots: 120, check: 0.3,
     story: "A shop releases 64 pairs. Bots refresh the product page three times a second.",
   },
   courts: {
     name: "Tennis courts", unit: "court hours", kind: "freed", places: 48, each: 1, people: 60, bots: 12, check: 2, visit: 360, draw: 600, perDay: 2,
-    story: "Cancelled hours come back through the evening. Bots look every two seconds, people every few minutes.",
+    story: "Canceled hours come back through the evening. Bots look every two seconds, people every few minutes.",
   },
   tests: {
     name: "Driving tests", unit: "test dates", kind: "freed", places: 48, each: 1, people: 90, bots: 20, check: 2, visit: 900, draw: 900, perDay: 1,
-    story: "Cancelled test dates reappear without warning. Resellers check every two seconds and take each one at once.",
+    story: "Canceled test dates reappear without warning. Resellers check every two seconds and take each one at once.",
   },
   jobs: {
     name: "Job applications", unit: "applications read", kind: "inbox", places: 64, each: 1, people: 130, bots: 8, check: 4,

@@ -1,11 +1,11 @@
 # What already exists
 
-I looked for something that already does all of this before I wrote it, and again afterwards. Each idea in Moat exists somewhere. What I could not find was one open source tool that puts them together for places that come free at any moment, such as a cancelled court or a returned ticket. That is not proof that nobody has built one, so please open an issue if you know of it.
+I looked for something that already does all of this before I wrote it, and again afterwards. Every single idea in Moat already exists somewhere. What I could not find was one open source tool that puts them together for places that come free at any moment, such as a canceled court or a returned ticket. That is not proof that nobody has built one, so please open an issue if you know of it.
 
 | Kind of tool | Examples | What they do well | Where Moat differs |
 | --- | --- | --- | --- |
 | Waiting rooms | [Queue-it](https://queue-it.com), [Cloudflare Waiting Room](https://developers.cloudflare.com/waiting-room/), DataDome Priority Protect | Protect a scheduled sale from a crowd. Queue-it also puts early arrivals in random order. | They need a start time. Moat opens a small draw whenever somebody asks for a contested place, so it covers cancellations and restocks. |
-| Commercial bot detection | DataDome, HUMAN, Kasada, Akamai, Cloudflare, Netacea, Imperva | Large teams, signals from the browser and data from thousands of sites. They will recognise more bots than Moat does. | Moat is free, runs on your server and does not depend on recognising anyone. |
+| Commercial bot detection | DataDome, HUMAN, Kasada, Akamai, Cloudflare, Netacea, Imperva | Large teams, signals from the browser and data from thousands of sites. They will recognize more bots than Moat does. | Moat is free, runs on your server and does not depend on recognizing anyone. |
 | Puzzles and proof of work | reCAPTCHA, hCaptcha, Turnstile, [ALTCHA](https://altcha.org), [Anubis](https://github.com/TecharoHQ/anubis), Prosopo | Make each visit a little more expensive. | Visitors to a site with Moat never see a puzzle. |
 | Open source firewalls | [CrowdSec](https://www.crowdsec.net), [open-appsec](https://www.openappsec.io) | Block attackers with shared lists and rules. | They answer whether a visitor is hostile. Moat makes being first worthless, even for a polite bot. |
 | Draws inside booking software | [CourtReserve](https://intercom.help/courtreserve/en/articles/11908541-reservation-lottery-timed-reservation-randomization), some campsite systems | A draw for a chosen release time, inside their own product. | Moat works with any site and at any hour, and anyone can check the result of a draw. |

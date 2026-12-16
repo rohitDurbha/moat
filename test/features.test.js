@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FEATURES, Sight, Visitor, describe } from "../src/features.js";
-import { explain } from "../src/behaviours.js";
+import { explain } from "../src/behaviors.js";
 
 const visit = (paths, gap = 10) => {
   const v = new Visitor();

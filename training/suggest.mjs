@@ -1,4 +1,4 @@
-// Compares the name rules with free language models on routes labelled by hand.
+// Compares the name rules with free language models on routes labeled by hand.
 // The routes were written before either was run on them, and many are shortened or not in English on purpose.
 import { readFileSync } from "node:fs";
 import { guessRole } from "../src/audit.js";

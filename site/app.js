@@ -96,9 +96,9 @@ choose("cinema");
 
 const FITS = [
   ["Cinemas and events", "cinema", "Ask for the seat map every second and book the moment a seat is released.", "The seat map is shared for a few seconds and a busy release goes to a draw."],
-  ["Courts and tee times", "courts", "Watch for cancellations all evening and take every good hour.", "A cancelled hour collects entries first, and one player can only win so many."],
-  ["Driving tests, visas and clinics", "appointments", "Grab every returned date and sell it on to people who are desperate.", "Returned dates go to a draw among people who asked, with one win for each applicant."],
-  ["Restaurants", "restaurants", "Reserve the best tables with no intention of eating there.", "Holding and cancelling again and again stops working for a while."],
+  ["Courts and tee times", "courts", "Watch for cancellations all evening and take every good hour.", "A canceled hour collects entries first, and one player can only win so many."],
+  ["Driving tests, visas and clinics", "appointments", "Grab every returned date and sell it to people who cannot wait any longer.", "Returned dates go to a draw among people who asked, with one win for each applicant."],
+  ["Restaurants", "restaurants", "Reserve the best tables with no intention of eating there.", "Holding and canceling again and again stops working for a while."],
   ["Limited releases", "drops", "Refresh the product page several times a second and empty the stock.", "Orders from the first seconds are drawn at random, so speed buys nothing."],
   ["Job boards", "jobs", "Send hundreds of applications a day from a single account.", "Each account gets a sensible daily number, however quickly it can send them."],
   ["Travel", "travel", "Search fares without pause and hold seats that nobody pays for.", "Searches share their answers, and unpaid holds run out of chances."],

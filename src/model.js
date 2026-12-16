@@ -1,4 +1,4 @@
-// Scores behaviour with a set of small decision trees. No dependencies, and a score takes a few microseconds.
+// Scores behavior with a set of small decision trees. No dependencies, and a score takes a few microseconds.
 
 import { Usual } from "./usual.js";
 import { FEATURES } from "./features.js";

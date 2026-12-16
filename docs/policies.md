@@ -8,7 +8,7 @@ Start from one of the files in [`presets`](../presets), or let your own log writ
 npx github:rohitDurbha/moat suggest access.log > policy.json
 ```
 
-The command guesses the role of each route from its name. If your names are unusual, add `--ai` and set `OPENROUTER_API_KEY`. A free language model then reads the route names, such as `GET /showtimes/:n/seats`, and nothing else from the log. On 113 routes that I labelled by hand, many of them shortened or not in English, the name rules got 63% right and the free models got 91% to 94%. Please read the result before you use it.
+The command guesses the role of each route from its name. If your names are unusual, add `--ai` and set `OPENROUTER_API_KEY`. A free language model then reads the route names, such as `GET /showtimes/:n/seats`, and nothing else from the log. On 113 routes that I labeled by hand, many of them shortened or not in English, the name rules got 63% right and the free models got 91% to 94%. Please read the result before you use it.
 
 ## An example
 
@@ -37,9 +37,9 @@ The command guesses the role of each route from its name. If your names are unus
 | `content` | Pages that look the same for everyone | Builds the page once and hands out copies | `refresh` 60 |
 | `open` | Anything that should be left alone | Nothing | |
 
-All times are in seconds. A `perDay` of 0 on a claim means that there is no daily limit. `key` names the part of the address that identifies the scarce thing, so `/courts/4/book` and `/courts/5/book` get separate draws.
+All of the times in this table are in seconds. A `perDay` of 0 on a claim means that there is no daily limit. `key` names the part of the address that identifies the scarce thing, so `/courts/4/book` and `/courts/5/book` get separate draws.
 
-In a `match`, `:name` stands for one part of the path, `*` does the same without a name, and `**` stands for everything that follows. The first route that fits is used.
+In a `match`, `:name` stands for one part of the path, `*` does the same without a name, and `**` stands for everything that follows. When several routes fit an address, the first one is used.
 
 ## Settings for the whole site
 
@@ -55,7 +55,7 @@ In a `match`, `:name` stands for one part of the path, `*` does the same without
 
 ## Choosing an identity
 
-The draw gives each identity one chance, so the identity decides how fair the result is. An account that needed a verified phone or a licence number is hard to make a thousand times, while a network address is cheap. If all you have is the address, Moat still removes the reward for speed and the load from constant checking, but somebody with many addresses gets many tickets.
+The draw gives each identity one chance, so the identity decides how fair the result is. An account that needed a verified phone or a license number is hard to make a thousand times, while a network address is cheap. If all you have is the address, Moat still removes the reward for speed and the load from constant checking, but somebody with many addresses gets many tickets.
 
 ## What your pages receive
 

@@ -1,7 +1,7 @@
 // Puts the parts together. One Moat protects one site.
 
 import { Visitor, Sight, describe, IDLE } from "./features.js";
-import { explain, saysBot } from "./behaviours.js";
+import { explain, saysBot } from "./behaviors.js";
 import { definePolicy } from "./policy.js";
 import { Draw, checkDraw } from "./draw.js";
 import { SharedAnswers, LearnedKeys, keepable } from "./share.js";

@@ -1,0 +1,20 @@
+name: Container image
+on:
+  push: { branches: [main], paths: [src/**, presets/**, Dockerfile, package.json, .github/workflows/image.yml] }
+  workflow_dispatch:
+permissions: { contents: read, packages: write }
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t ghcr.io/rohitdurbha/moat:latest --label org.opencontainers.image.source=https://github.com/rohitDurbha/moat .
+      - name: The image starts and protects a small site
+        run: |
+          docker network create t
+          docker run -d --name site --network t -v $PWD/examples:/examples:ro node:24-alpine node -e "import('/examples/cinema-site.js').then(m=>m.cinema({seats:5}).listen(3000))"
+          docker run -d --name moat --network t -p 8080:8080 -v $PWD/presets/cinema.json:/policy.json:ro ghcr.io/rohitdurbha/moat:latest proxy --to http://site:3000 --policy /policy.json --act
+          for i in $(seq 20); do curl -fs localhost:8080/showtimes/7/seats && break; sleep 1; done
+          curl -fsi localhost:8080/showtimes/7/seats | grep -i 'x-moat'
+          docker logs moat
+      - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin && docker push ghcr.io/rohitdurbha/moat:latest

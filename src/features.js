@@ -1,4 +1,4 @@
-// Turns the recent requests of one visitor into numbers that describe behaviour.
+// Turns the recent requests of one visitor into numbers that describe behavior.
 // Nothing here looks at the user agent, the address or the country, because all three are easy to fake.
 // The same code runs in training, on the server and in the browser, so the model always sees the same numbers.
 

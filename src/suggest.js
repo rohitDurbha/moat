@@ -13,11 +13,11 @@ Use exactly one role for each route.
 
 availability  a read that shows what is free, in stock or open right now (seats, slots, stock, calendars, search results with live prices)
 hold          reserves a scarce thing for a while without finishing (cart, seat lock, pending reservation)
-claim         finally takes a scarce thing (book, place an order, confirm a reservation, enrol in a class)
+claim         finally takes a scarce thing (book, place an order, confirm a reservation, enroll in a class)
 submit        sends something that a person has to read or deal with (job application, contact form, review, sign up)
 login         checks a secret (password, one time code, gift card number, voucher)
 content       a read of an ordinary page that is the same for everyone
-open          anything else, such as settings, profile pages, payment callbacks, analytics, cancelling or deleting
+open          anything else, such as settings, profile pages, payment callbacks, analytics, canceling or deleting
 
 Routes may be in any language or shortened. Answer only with a JSON object that maps each number to a role.`;
 

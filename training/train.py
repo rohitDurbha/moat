@@ -2,7 +2,7 @@
 
 The model reads each number twice, once as it is and once as its rank among the visitors of the same site, because
 "two seconds between pages" is odd on one site and ordinary on another. The comparison group is what a real site owner
-has, which is a mix of people and some bots that nobody has labelled.
+has, which is a mix of people and some bots that nobody has labeled.
 
 Every result comes from visitors, sites, robot families or habits that the tested model had not seen.
 Phase 2 of the controlled study is only read when FINAL=1, so nothing could be tuned on it.
