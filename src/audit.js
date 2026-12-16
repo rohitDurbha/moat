@@ -86,6 +86,7 @@ export class Audit {
         if (this.beats.get(address) !== beat) {
           this.beats.set(address, beat);
           this.distinct++;
+          if (this.beats.size > 200000) for (const [k, b] of this.beats) if (b < beat - 1) this.beats.delete(k);
         }
       } else this.distinct++;
     }

@@ -1,0 +1,18 @@
+name: Audit a real log
+on:
+  push: { paths: [.github/workflows/audit.yml] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - name: Online shop logs (CC0)
+        run: |
+          curl -fsSL -A "moat-research (+https://github.com/rohitDurbha/moat)" -o shop.zip https://www.kaggle.com/api/v1/datasets/download/eliasdabbas/web-server-access-logs
+          unzip -q shop.zip -d raw
+          for s in 10 300; do /usr/bin/time -f "%E %M KB" node src/cli.js audit raw/access.log --refresh $s; done
