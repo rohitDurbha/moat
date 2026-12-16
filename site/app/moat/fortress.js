@@ -13,6 +13,7 @@ export class Fortress {
   constructor(box, below, above, tell = () => {}) {
     Object.assign(this, { box, below, above, tell, water: new Water(below), part: 0, reach: 0, filled: true, sinking: [], fill: 0, turn: 0, aim: 0, scene: "cinema", run: null, asked: 0, built: 0, builtAt: -9 });
     this.circle = Array.from({ length: 27 }, (_, i) => ({ a: (i / 27) * 2 * Math.PI + any(-0.06, 0.06), kind: [3, 11, 20].includes(i) ? 0 : 1 + (i % 5), hop: any(0, 6), pace: any(0.6, 1.7) }));
+    box.moat = this;
     this.size();
     this.watch = new ResizeObserver(() => (clearTimeout(this.later), (this.later = setTimeout(() => this.size(), 120))));
     this.watch.observe(box);
@@ -24,12 +25,16 @@ export class Fortress {
   size() {
     const { width: W, height: H } = this.box.getBoundingClientRect();
     if (!W || (W === this.W && H === this.H)) return;
-    const S = Math.min(W, H), R = S * 0.298, m = S * 0.074;
-    Object.assign(this, { W, H, S, R, m, inner: R * 0.665, unit: clamp(S * 0.018, 8, 19), x: W / 2, y: H / 2 });
+    // The wheel of icons has to fit around the fort, so its icons and their names decide how large the fort can be.
+    const phone = innerWidth <= 700, stacked = innerWidth <= 1080, icon = Math.min(phone ? 38 : clamp(Math.min(innerWidth, innerHeight) * 0.056, 44, 84), H * 0.15), name = phone ? 0 : parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.3;
+    const far = Math.min(H / 2 - 8 - icon * 0.6, (H / 2 - 8 - icon * 0.5 - name) / 0.94, stacked ? (W / 2 + 10 - icon * 0.5) / 0.985 : Infinity), out = icon * 0.5 + 8;
+    const S = Math.min(W, H, (far - out) / 0.39), R = S * 0.298, m = S * 0.074;
+    Object.assign(this, { W, H, S, R, m, inner: R * 0.665, unit: clamp(S * 0.018, 7, 19), x: W / 2, y: H / 2 });
     this.poly = starFort(POINTS, R, { depth: 0.75 });
     this.water.shape(grid(this.poly, W, H, [W / 2, H / 2], 360), m, W, H, [W / 2, H / 2]);
     this.c = fit(this.above, W, H);
-    this.box.style.setProperty("--r", `${Math.min(R + m + clamp(S * 0.06, 23, 70), H / 2 - clamp(Math.min(innerWidth, innerHeight) * 0.056, 44, 84) * 0.72)}px`);
+    this.box.style.setProperty("--r", `${S * 0.39 + out}px`);
+    this.box.style.setProperty("--s", `${icon}px`);
     this.curtain = R * 0.75 * Math.cos(TURN * (0.5 - 0.16)) ; // how far the wall is from the middle where the bridge lands
     if (this.quiet) this.frame(4, 0);
   }
@@ -59,9 +64,15 @@ export class Fortress {
     if (this.quiet) Object.assign(this, { turn: this.aim, fill: filled ? 1 : 0 }), this.run && (this.run.start = -99), this.frame(4, 0);
   }
 
-  send(angle = any(0, 2 * Math.PI), far = null) {
+  send(angle = this.part === 4 ? this.between() : any(0, 2 * Math.PI), far = null) {
     if (this.sinking.length > 46) return;
     this.sinking.push({ a: angle, t: this.clock, run: any(0.3, 0.55), from: this.R + this.m + any(30, 70), stop: far ?? this.R * any(0.95, 1.06) + this.m * 0.3, spin: any(-1, 1), wet: false, through: this.fill < 0.35 });
+  }
+
+  /** A way to the fort that passes between two icons of the wheel and leaves the bridge free. */
+  between() {
+    const gap = [0, 1, 2, 3, 5, 6, 7, 8][Math.floor(Math.random() * 8)];
+    return -Math.PI / 2 + (gap + 0.5) * TURN + any(-0.12, 0.12);
   }
 
   touch(x, y, press) {
@@ -124,7 +135,7 @@ export class Fortress {
       }
       c.save();
       c.translate(x, y + after * 4 * !b.through);
-      c.rotate(b.spin * after * !b.through);
+      c.rotate(b.spin * after * !b.through + (k < 1 ? Math.sin(clock * 26) * 0.14 : 0));
       token(c, 0, 0, unit, 0, 1 - (b.through ? 0 : 0.75 * ease(after)), 1 - after ** (b.through ? 3 : 1.5));
       c.restore();
     }
@@ -143,7 +154,7 @@ export class Fortress {
       c.stroke();
     }
     c.globalAlpha = 1;
-    if (this.part === 0 && this.fill < 0.35) for (let i = 0; i < Math.min(8, this.asked % 12); i++) { const a = (i / 8) * 2 * Math.PI - Math.PI / 2; token(c, r * Math.cos(a), r * Math.sin(a), unit * 1.05, 0); }
+    if (this.part === 0 && this.fill < 0.35) for (let i = 0; i < Math.min(8, this.asked % 12); i++) { const a = (i / 8) * 2 * Math.PI - Math.PI / 2; token(c, r * Math.cos(a), r * Math.sin(a), unit * 1.05, 0, 1, 1, 1.3); }
   }
 
   ringSpot(i, n, clock) {
@@ -165,8 +176,8 @@ export class Fortress {
       const go = at - 1.8 - turn * 0.28, a = swing(go / 0.8), b = swing((go - 0.75) / 0.8), s = swing((go - 1.4) / 0.6), spot = (turn / 8) * 2 * Math.PI - Math.PI / 2, r = this.inner * 0.34;
       const x = mix(mix(x0, (turn % 2 ? 1 : -1) * unit * 0.5, a), r * Math.cos(spot), s), yy = mix(mix(mix(y, y0 + unit, a), land - unit, b), r * Math.sin(spot), s);
       const halo = clamp((at - 0.5) / 0.5) * (1 - clamp(go / 0.4));
-      if (halo > 0) { c.globalAlpha = halo * alpha; c.strokeStyle = LINE; c.lineWidth = 1.4; c.beginPath(); c.arc(x, yy, unit * 0.85, 0, 7); c.stroke(); }
-      token(c, x, yy, unit, kind, 1 - gone, alpha * (1 - gone));
+      if (halo > 0) { c.globalAlpha = halo * alpha; c.strokeStyle = LINE; c.lineWidth = 1.4; c.beginPath(); c.arc(x, yy, unit * (kind ? 0.85 : 1.15), 0, 7); c.stroke(); }
+      token(c, x, yy, unit, kind, 1 - gone, alpha * (1 - gone), mix(1.7, 1.3, s));
     }
   }
 
@@ -233,7 +244,7 @@ export class Fortress {
         c.globalAlpha = alpha * lit;
         c.strokeStyle = "#000";
         c.lineWidth = 1.6;
-        c.beginPath(); c.arc(x, y, unit * (1.15 + 0.12 * Math.sin(clock * 6)), 0, 7); c.stroke();
+        c.beginPath(); c.arc(x, y, unit * (1.35 + 0.12 * Math.sin(clock * 6)), 0, 7); c.stroke();
       }
       token(c, x, y, unit, p.kind, 1, alpha);
     }
@@ -269,7 +280,7 @@ export class Fortress {
         x = mix(r * Math.cos(a), px * R, ease(k));
         y = mix(r * Math.sin(a), py * R, ease(k));
       }
-      token(c, x, y, mix(unit, s, k), kind, 1, came);
+      token(c, x, y, mix(unit, s, k), kind, 1, came, mix(1.7, 1.24, k));
     }
   }
 

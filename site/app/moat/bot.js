@@ -1,0 +1,4 @@
+// The robot that stands for a bot everywhere on the page. It is one shape with a clear face, so whatever is behind it shows through.
+// The points are those of a 512 by 512 picture, and the robot itself is 416 wide with its middle at 256, 242.
+export const BOT = "M220 84a36 36 0 1 1 72 0a36 36 0 1 1-72 0z M236 110h40v20h-40z M64 204A76 76 0 0 1 140 128H372A76 76 0 0 1 448 204V248A188 188 0 0 1 260 436H252A188 188 0 0 1 64 248z M104 204V248A148 148 0 0 0 252 396H260A148 148 0 0 0 408 248V204A36 36 0 0 0 372 168H140A36 36 0 0 0 104 204z M72 208V296H68A20 20 0 0 1 48 276V228A20 20 0 0 1 68 208z M440 208H444A20 20 0 0 1 464 228V276A20 20 0 0 1 444 296H440z M160 256a32 32 0 1 1 64 0a32 32 0 1 1-64 0z M288 256a32 32 0 1 1 64 0a32 32 0 1 1-64 0z M224 312H288A8 8 0 0 1 295.6 321.6A40 40 0 0 1 216.4 321.6A8 8 0 0 1 224 312z";
+export const BOT_WIDTH = 416, BOT_MIDDLE = [256, 242];

@@ -1,6 +1,6 @@
 # Moat
 
-[![The Moat website, which says that Moat stops bots from taking over your site. Black squares sink in the water around a white fort while a crowd of colored circles waits at the bridge.](site/public/card.png)](https://rohitdurbha.github.io/moat/)
+[![The Moat website, which says that Moat stops bots from taking over your site. Small black robots sink in the water around a white fort while a crowd of colored circles waits at the bridge.](site/public/card.png)](https://rohitdurbha.github.io/moat/)
 
 Moat stops bots from taking over your site. It is free, and it is made for booking pages, shops, job boards and other sites where bots grab things before people can.
 

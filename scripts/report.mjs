@@ -7,7 +7,7 @@ const pct = (x, d = 0) => (100 * x).toFixed(d) + "%";
 const n = (x) => x.toLocaleString("en-US");
 const NAMES = {
   watch_one: "Refreshes one page until it changes", watch_list: "Checks the same few pages in a loop", pounce: "Waits on a page and then books at once",
-  submit: "Sends the same form again and again", sweep: "Copies every page of one kind", wander: "Follows links with programmed pauses", imitate: "Follows links and pauses like a person", declared: "Robots that give their name",
+  submit: "Sends the same form again and again", sweep: "Copies every page of one kind", wander: "Follows links on a timer", imitate: "Follows links and pauses like a person", declared: "Robots that give their name",
 };
 const ORDER = ["watch_one", "pounce", "watch_list", "submit", "sweep", "wander", "imitate", "declared"];
 const row = (cells) => `| ${cells.join(" | ")} |`;

@@ -30,7 +30,7 @@ The model was trained on one site and tested on the other, and then the other wa
 | Checks the same few pages in a loop | 87% | 85% |
 | Sends the same form again and again | 94% | 94% |
 | Copies every page of one kind | 65% | 80% |
-| Follows links with programmed pauses | 28% | 2% |
+| Follows links on a timer | 28% | 2% |
 | Follows links and pauses like a person | 22% | 1% |
 | Robots that give their name | 55% | 4% |
 | **Ordinary visits wrongly flagged** | **1.43%** | **0.08%** |
@@ -75,7 +75,7 @@ Each habit was taken out of training completely, and the model was then tested o
 | Checks the same few pages in a loop | 66% | 48% |
 | Sends the same form again and again | 43% | 56% |
 | Copies every page of one kind | 57% | 59% |
-| Follows links with programmed pauses | 1% | 1% |
+| Follows links on a timer | 1% | 1% |
 | Follows links and pauses like a person | 8% | 0% |
 
 ## Simpler methods

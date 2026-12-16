@@ -5,7 +5,8 @@
   "scripts": {
     "data": "node scripts/precompute.mjs",
     "dev": "vite",
-    "build": "vite build"
+    "build": "vite build",
+    "check": "node scripts/layout.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.93.0",
@@ -15,6 +16,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.1",
+    "playwright": "^1.66.0",
     "vite": "^8.4.4"
   }
 }

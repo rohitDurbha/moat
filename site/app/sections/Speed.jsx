@@ -29,8 +29,8 @@ export function Speed() {
             <path d={`${rock}V${H}H0Z`} fill="#fff" /><path d={`${rock}V${H}H0Z`} fill="url(#hatch)" /><path d={rock} fill="none" stroke="#000" strokeWidth="2.4" />
             <g className="sea"><path d={wave(5)} fill="var(--deep)" opacity=".75" /><path d={wave(-6)} fill="var(--shallow)" opacity=".8" /></g>
             <text x={W - 46} y={H - 11} textAnchor="end">With Moat</text><text x={W - 46} y={y(1) - 16} textAnchor="end">Without Moat</text>
-            <motion.g initial={false} animate={{ x: x(i), y: y(c.bare) - 15 }} transition={{ type: "spring", stiffness: 190, damping: 24 }}><rect x="-13" y="-13" width="26" height="26" rx="4" /></motion.g>
-            <motion.g initial={false} animate={{ x: x(i) }} transition={{ type: "spring", stiffness: 190, damping: 24 }}><circle className="ripple" cy={y(level)} r="10" /><rect x="-10" y={y(level) - 5} width="20" height="20" rx="3" opacity=".85" /></motion.g>
+            <motion.g initial={false} animate={{ x: x(i), y: y(c.bare) - 15 }} transition={{ type: "spring", stiffness: 190, damping: 24 }}><use href="#bot" x="-22" y="-27" width="44" height="44" /></motion.g>
+            <motion.g initial={false} animate={{ x: x(i) }} transition={{ type: "spring", stiffness: 190, damping: 24 }}><circle className="ripple" cy={y(level)} r="10" /><use href="#bot" x="-17" y={y(level) - 13} width="34" height="34" /></motion.g>
           </svg>
         </figure>
         <div className="race-side">

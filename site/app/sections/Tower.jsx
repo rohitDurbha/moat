@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { FileSearch } from "lucide-react";
 import RESULTS from "../../data/results.json";
 import { NumberTicker } from "../kit/number-ticker.jsx";
+import { Bot } from "../kit/Bot.jsx";
 import { Reveal } from "../kit/Reveal.jsx";
 import { REPO } from "./Bar.jsx";
 
@@ -61,9 +62,12 @@ function Field({ r, busy }) {
   return (
     <>
       <div className="field" data-busy={busy} role="img" aria-label={r ? `Out of ${N} requests, ${black} come from bots disguised as people and ${said} from bots that give their name.` : "No log has been read yet."}>
-        {RANK.map((k, i) => <i key={i} data-kind={!r ? undefined : k < black ? "bot" : k < black + said ? "said" : Math.floor(Math.abs(Math.sin(i * 78.2 + 9) * 9301.7) % 5)} style={{ "--d": ((i % 20) / 20 + Math.floor(i / 20) / 12) / 2 }} />)}
+        {RANK.map((k, i) => {
+          const bot = r && k < black + said;
+          return <i key={i} data-kind={!r ? undefined : bot ? "bot" : Math.floor(Math.abs(Math.sin(i * 78.2 + 9) * 9301.7) % 5)} data-named={bot && k >= black ? true : undefined} style={{ "--d": ((i % 20) / 20 + Math.floor(i / 20) / 12) / 2 }}>{bot && <Bot named={k >= black} />}</i>;
+        })}
       </div>
-      <ul className="keys"><li><i />Person</li><li><i />Bot disguised as a person</li><li><i />Bot that gives its name</li></ul>
+      <ul className="keys"><li><i />Person</li><li><Bot />Bot disguised as a person</li><li className="named"><Bot named />Bot that gives its name</li></ul>
     </>
   );
 }
@@ -100,7 +104,7 @@ const Rhythm = ({ times, title, why, n, bot }) => {
   const end = times[times.length - 1] || 1;
   return (
     <div className="rhythm" data-bot={bot}>
-      <b>{title}</b>
+      <b>{bot ? <Bot /> : <i />}{title}</b>
       <svg viewBox="0 0 600 30" preserveAspectRatio="none" aria-hidden="true">{times.map((t, i) => <motion.line key={i} x1={4 + (t / end) * 592} x2={4 + (t / end) * 592} y1="30" initial={{ y2: 30 }} animate={{ y2: 3 }} transition={{ delay: 0.3 + (t / end) * 0.9, duration: 0.25 }} />)}</svg>
       <span>{n ? `${n.toLocaleString("en-US")} requests. ` : ""}{why}</span>
     </div>

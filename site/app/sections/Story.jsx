@@ -68,10 +68,11 @@ export function Story() {
           <canvas ref={below} aria-hidden="true" /><canvas ref={above} aria-hidden="true" />
           <div className="wheel" ref={wheel} data-on={guarding} role="radiogroup" aria-label="Pick a kind of site" onKeyDown={keys} inert={!guarding}>
             {ORDER.map((key, i) => {
-              const Icon = ICONS[key];
+              // Where on the wheel this icon stands now. 0 is the top, and the numbers go round clockwise.
+              const Icon = ICONS[key], spot = (i - ORDER.indexOf(scene) + 9) % 9;
               return (
-                <button key={key} data-scene={key} role="radio" aria-checked={scene === key} aria-label={SCENES[key].name} tabIndex={scene === key ? 0 : -1} style={{ "--a": `${(i * TURN * 180) / Math.PI}deg` }} onClick={() => setScene(key)}>
-                  <span><Icon strokeWidth={1.6} /><em>{SCENES[key].name}</em></span>
+                <button key={key} data-scene={key} data-spot={spot} role="radio" aria-checked={scene === key} aria-label={SCENES[key].name} tabIndex={scene === key ? 0 : -1} style={{ "--a": `${(i * TURN * 180) / Math.PI}deg` }} onClick={() => setScene(key)}>
+                  <span><Icon strokeWidth={1.6} /><em key={spot}>{SCENES[key].name.replace("-", "-\u2060") /* keeps sign-up on one line */}</em></span>
                 </button>
               );
             })}

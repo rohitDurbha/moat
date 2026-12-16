@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { MotionConfig } from "motion/react";
 import "./styles.css";
+import { BotShape } from "./kit/Bot.jsx";
 import { Bar } from "./sections/Bar.jsx";
 import { Opening } from "./sections/Opening.jsx";
 import { Story } from "./sections/Story.jsx";
@@ -19,6 +20,7 @@ function Page() {
   }, []);
   return (
     <MotionConfig reducedMotion="user">
+      <BotShape />
       <Bar />
       <main>
         <Opening />

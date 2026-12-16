@@ -3,6 +3,7 @@ import { animate } from "motion/react";
 import { Hero } from "../moat/hero.js";
 import { still } from "../moat/tokens.js";
 import { Star } from "../kit/Star.jsx";
+import { Bot } from "../kit/Bot.jsx";
 import { REPO } from "./Bar.jsx";
 
 export function Opening() {
@@ -27,7 +28,7 @@ export function Opening() {
   };
   return (
     <section className="opening" id="top" ref={box} onPointerMove={touch(false)} onPointerDown={touch(true)}>
-      <canvas ref={below} aria-hidden="true" /><canvas ref={above} role="img" aria-label="Your site drawn as a fort with a moat around it. Bots are black squares that run into the water and sink. Eight people at a time cross the bridge to their seats." />
+      <canvas ref={below} aria-hidden="true" /><canvas ref={above} role="img" aria-label="Your site drawn as a fort with a moat around it. Bots are small black robots that run into the water and sink. Eight people at a time cross the bridge to their seats." />
       <svg width="0" height="0" aria-hidden="true"><filter id="water" x="-5%" y="-20%" width="110%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.045" numOctaves="2" seed="4" /><feDisplacementMap ref={bend} in="SourceGraphic" scale="70" xChannelSelector="R" yChannelSelector="G" /></filter></svg>
       <a className="name corner" href="#top"><Star size={40} />Moat</a>
       <a className="corner right" href={REPO}>GitHub</a>
@@ -38,7 +39,7 @@ export function Opening() {
           <a className="button" href="#raise">Add Moat to your site</a>
         </div>
       </div>
-      <p className="hint"><i />Bots <i className="round" />People{!still() && <span>{matchMedia("(hover: hover)").matches ? "Click" : "Tap"} anywhere to add a bot</span>}</p>
+      <p className="hint"><Bot />Bots <i className="round" />People{!still() && <span>{matchMedia("(hover: hover)").matches ? "Click" : "Tap"} anywhere to add a bot</span>}</p>
     </section>
   );
 }

@@ -1,18 +1,32 @@
-// The two kinds of visitors. A bot is always a black square and a person is always a soft round color,
+import { BOT, BOT_MIDDLE, BOT_WIDTH } from "./bot.js";
+
+// The two kinds of visitors. A bot is always a black robot and a person is always a soft round color,
 // so the pictures can be read without a legend and without seeing color.
 export const PEOPLE = ["#f9b4c9", "#f7d978", "#9fdcba", "#c7b8f5", "#fbc09a"];
 export const INK = "#000000";
 export const LINE = "#24536b";
 
-export function token(c, x, y, size, kind, scale = 1, alpha = 1) {
+const robot = new Path2D(BOT);
+
+/** Draws one visitor. A robot needs more room than a circle to be read, and `wide` says how much wider it is. */
+export function token(c, x, y, size, kind, scale = 1, alpha = 1, wide = 1.7) {
   if (scale <= 0 || alpha <= 0) return;
   const r = (size / 2) * scale;
   c.globalAlpha = alpha;
   c.fillStyle = kind === 0 ? INK : PEOPLE[kind - 1];
-  c.beginPath();
-  if (kind === 0) c.roundRect(x - r, y - r, 2 * r, 2 * r, r * 0.22);
-  else c.arc(x, y, r, 0, 7);
-  c.fill();
+  if (kind === 0) {
+    const k = (2 * r * wide) / BOT_WIDTH;
+    c.save();
+    c.translate(x, y);
+    c.scale(k, k);
+    c.translate(-BOT_MIDDLE[0], -BOT_MIDDLE[1]);
+    c.fill(robot);
+    c.restore();
+  } else {
+    c.beginPath();
+    c.arc(x, y, r, 0, 7);
+    c.fill();
+  }
   c.globalAlpha = 1;
 }
 
