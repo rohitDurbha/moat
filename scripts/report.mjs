@@ -96,6 +96,7 @@ In short, the model does not find a careful imitation on a site it has never see
 * The two large sites are from 2018 and 2019 and render their pages on the server. A modern single page app sends a different mix of requests, and Moat has not been tested on one yet.
 * A model can be evaded by anyone who reads it. A bot that waits long and uneven times will pass, and it will also be slow, which is most of what the shared answers and the draw set out to achieve.
 * Twenty or more requests give a much better result than five.
+* Every rate above comes from one training seed. Fifteen seeds moved the rate for bots that pause like a person between 18% and 29% at the library, and the rate for bots that follow links on a timer between 27% and 34%. The other habits moved by less than four points. A five seed ensemble did not help. The details are in [experiment E1](experiments/e1-seed-ensemble.md).
 * A high score is a reason to look and never a reason to refuse somebody by itself.
 
 ## Doing it again
