@@ -16,13 +16,13 @@ Only the shop and the library are used. The controlled study is left alone, beca
 
 usage: python training/experiment.py [folder with shop.csv.gz library.csv.gz study.csv.gz]
 """
-import json, os, sys, time
+import json, os, sys, time, zlib
 import numpy as np, pandas as pd, lightgbm as lgb
 from sklearn.metrics import average_precision_score
 from sklearn.model_selection import GroupKFold
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from train import load, compared, weights, visits, USED, PARAMS, ROUNDS, TAILS, CAREFUL  # noqa: E402
+from train import load, compared, weights, visits, USED, PARAMS, ROUNDS, TAILS, CAREFUL, SHARES  # noqa: E402
 
 SEEDS = int(os.environ.get("SEEDS", 15))
 GROUP = int(os.environ.get("GROUP", 5))  # seeds per ensemble
@@ -93,12 +93,15 @@ if __name__ == "__main__":
     t0 = time.time()
     d, _ = load(sys.argv[1] if len(sys.argv) > 1 else ".")
     d = d[d.source.isin(["shop", "library"])].reset_index(drop=True)
-    rel = compared(d, .1)  # one comparison group with 10% bots, as in the main tables of docs/evaluation.md
+    # As in train.py, training sees comparison groups with 2%, 10% and 30% bots, and testing uses 10%.
+    rels = {s: compared(d, s) for s in SHARES}; rel = rels[.1]
+    pick = d.session.map(lambda s: zlib.crc32(s.encode()) % len(SHARES)).to_numpy()
+    X = np.choose(pick[:, None], [rels[s] for s in SHARES])
     keep = (d.label >= 0).to_numpy(); site = {s: (d.source == s).to_numpy() & keep for s in ("shop", "library")}
     res = {"seeds": SEEDS, "group": GROUP, "rounds": ROUNDS, "directions": {}}
     rng = np.random.default_rng(20261224)
     for here, there in (("shop", "library"), ("library", "shop")):
-        tr = d[site[here]].reset_index(drop=True); xtr = rel[site[here]]
+        tr = d[site[here]].reset_index(drop=True); xtr = X[site[here]]
         te = d[site[there]].reset_index(drop=True); xte = rel[site[there]]
         folds = list(GroupKFold(3).split(tr, groups=tr.group))
         oof, raw = [], []
