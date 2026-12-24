@@ -1,0 +1,23 @@
+name: Experiment with seeds
+on:
+  workflow_dispatch:
+    inputs: { seeds: { description: "Number of LightGBM seeds", default: "15" } }
+permissions: { contents: read, actions: read }
+concurrency: { group: experiment, cancel-in-progress: false }
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env: { GH_TOKEN: "${{ github.token }}", SEEDS: "${{ inputs.seeds }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: pip install -q lightgbm==4.6.0 scikit-learn pandas
+      - run: |
+          RUN=$(gh run list --workflow prepare.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "training data from prepare run $RUN"
+          gh run download "$RUN" && mv */*.csv.gz . && ls -la *.gz
+          python -u training/experiment.py
+      - uses: actions/upload-artifact@v5
+        with: { name: experiment, path: out/experiment.json }
