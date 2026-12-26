@@ -1,14 +1,16 @@
-name: Experiment with seeds
+name: Experiment
 on:
   workflow_dispatch:
-    inputs: { seeds: { description: "Number of LightGBM seeds", default: "15" } }
+    inputs:
+      script: { description: "Experiment script in training", default: "experiment.py" }
+      seeds: { description: "Number of LightGBM seeds", default: "15" }
 permissions: { contents: read, actions: read }
 concurrency: { group: experiment, cancel-in-progress: false }
 jobs:
   experiment:
     runs-on: ubuntu-latest
     timeout-minutes: 300
-    env: { GH_TOKEN: "${{ github.token }}", SEEDS: "${{ inputs.seeds }}" }
+    env: { GH_TOKEN: "${{ github.token }}", SEEDS: "${{ inputs.seeds }}", SCRIPT: "${{ inputs.script }}" }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -18,6 +20,7 @@ jobs:
           RUN=$(gh run list --workflow prepare.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
           echo "training data from prepare run $RUN"
           gh run download "$RUN" && mv */*.csv.gz . && ls -la *.gz
-          python -u training/experiment.py
+          case "$SCRIPT" in experiment.py|limits.py) ;; *) echo "unknown script"; exit 1 ;; esac
+          python -u "training/$SCRIPT"
       - uses: actions/upload-artifact@v5
-        with: { name: experiment, path: out/experiment.json }
+        with: { name: experiment, path: out/*.json }
