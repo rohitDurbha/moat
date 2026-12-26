@@ -116,6 +116,7 @@ In short, the model does not find a careful imitation on a site it has never see
 * A model can be evaded by anyone who reads it. A bot that waits long and uneven times will pass, and it will also be slow, which is most of what the shared answers and the draw set out to achieve.
 * Twenty or more requests give a much better result than five.
 * Every rate above comes from one training seed. Fifteen seeds moved the rate for bots that pause like a person between 18% and 29% at the library, and the rate for bots that follow links on a timer between 27% and 34%. The other habits moved by less than four points. A five seed ensemble did not help. The details are in [experiment E1](experiments/e1-seed-ensemble.md).
+* The strict limit is learned on the training site, and at the library it flagged 1.43% of ordinary visits instead of the promised 0.1%. With a limit set at exactly 0.1% on labelled library visits, the rate for bots that follow links on a timer fell from 31% to 1%, the rate for bots that pause like a person fell from 24% to under 1%, and the mean over the seven habits fell from 0.71 to 0.48. Three ways to set the limit on the new site without labels all failed once 2% of its visitors were bots. The details are in [experiment E3](experiments/e3-site-limits.md).
 * A high score is a reason to look and never a reason to refuse somebody by itself.
 
 ## Doing it again
