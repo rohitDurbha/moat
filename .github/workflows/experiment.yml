@@ -20,7 +20,7 @@ jobs:
           RUN=$(gh run list --workflow prepare.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
           echo "training data from prepare run $RUN"
           gh run download "$RUN" && mv */*.csv.gz . && ls -la *.gz
-          case "$SCRIPT" in experiment.py|limits.py|weights.py) ;; *) echo "unknown script"; exit 1 ;; esac
+          case "$SCRIPT" in experiment.py|limits.py|weights.py|review.py) ;; *) echo "unknown script"; exit 1 ;; esac
           python -u "training/$SCRIPT"
       - uses: actions/upload-artifact@v5
         with: { name: experiment, path: out/*.json }
