@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { FEATURES, IDLE, Visitor, describe, kindOf } from "../src/features.js";
 import { parseLine, parseTime, splitTarget } from "../src/logs.js";
 import { PageLoads, PLANS, play, random } from "./compose.mjs";
+import { DWELL, Usual as UsualPause, describeDwell, pauses } from "./dwell.mjs";
 
 const [source, input, output, extra] = process.argv.slice(2);
 const STEPS = new Set([3, 5, 8, 12, 20, 35, 60, 100, 200]);
@@ -28,6 +29,11 @@ const columns = ["source", "session", "group", "label", "kind", "view", "at", "l
 gz.write(columns.join(",") + "\n");
 const counts = {};
 const pages = new PageLoads();
+// Experiment E5 keeps the pauses of every written visit and writes its two numbers to a second file at the end,
+// once the site's usual pause after each address is known from all visits.
+const usualPause = new UsualPause();
+const kept = [];
+const intern = new Map();
 
 // Every session is written as the site saw it, and once more as a site with less to see would have recorded it.
 // "pages" leaves out images and scripts, as when they come from another host. "bare" has no referrers either.
@@ -55,6 +61,11 @@ function write(session, rows, view) {
     if (v.length && (STEPS.has(v.total) || r === rows[rows.length - 1])) out.set(v.total, describe(v, VIEWS[view]));
   }
   if (v.length < 3) return false;
+  const ps = pauses(rows).map((p) => ({ ...p, address: intern.get(p.address) ?? (intern.set(p.address, intern.size), intern.size - 1) }));
+  // Only full views feed the table, so a visit counts once. Phase 2 of the study never feeds it.
+  const feeds = view === "full" && !String(session.kind).startsWith("phase2");
+  if (feeds) usualPause.add(ps);
+  kept.push({ id: session.id, view, steps: [...out.keys()], ps, own: !String(session.kind).startsWith("phase2") });
   for (const [at, f] of out) {
     const nums = Array.from(f, (x) => (Number.isNaN(x) ? "" : Math.round(x * 1e5) / 1e5));
     gz.write([source, session.id, session.group, session.label, session.kind, view, at, at === v.total ? 1 : 0, v.total, ...nums].join(",") + "\n");
@@ -235,3 +246,18 @@ if (source === "shop") {
 gz.end();
 await new Promise((r) => gz.on("close", r));
 console.log(source, counts);
+
+const dz = createGzip();
+const dwellFile = output.replace(/\.csv\.gz$/, ".dwell.csv.gz");
+dz.pipe(createWriteStream(dwellFile));
+dz.write(["session", "view", "at", ...DWELL].join(",") + "\n");
+let known = 0;
+for (const k of kept) {
+  for (const [at, f] of describeDwell(usualPause, k.ps, k.steps, k.own)) {
+    if (!Number.isNaN(f[0])) known++;
+    dz.write([k.id, k.view, at, ...Array.from(f, (x) => (Number.isNaN(x) ? "" : Math.round(x * 1e5) / 1e5))].join(",") + "\n");
+  }
+}
+dz.end();
+await new Promise((r) => dz.on("close", r));
+console.log("dwell rows with numbers", known, "addresses", intern.size, "pauses", usualPause.site.n);

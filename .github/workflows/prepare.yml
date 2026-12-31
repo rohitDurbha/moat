@@ -1,7 +1,7 @@
 name: Prepare training data
 on:
   push:
-    paths: [training/prepare.mjs, training/compose.mjs, src/features.js, src/logs.js, .github/workflows/prepare.yml]
+    paths: [training/prepare.mjs, training/compose.mjs, training/dwell.mjs, src/features.js, src/logs.js, .github/workflows/prepare.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -43,6 +43,6 @@ jobs:
           curl -fsSL -A "$AGENT" -o study.zip "$KAGGLE/subradeepdas02/web-bot-detection-datsset"
           unzip -q study.zip -d raw
           node training/prepare.mjs study raw study.csv.gz
-      - run: ls -la *.csv.gz && zcat ${{ matrix.source }}.csv.gz | head -3
+      - run: ls -la *.csv.gz && zcat ${{ matrix.source }}.dwell.csv.gz | head -3 && zcat ${{ matrix.source }}.csv.gz | head -3
       - uses: actions/upload-artifact@v5
-        with: { name: "${{ matrix.source }}", path: "${{ matrix.source }}.csv.gz", retention-days: 14 }
+        with: { name: "${{ matrix.source }}", path: "${{ matrix.source }}*.csv.gz", retention-days: 14 }
