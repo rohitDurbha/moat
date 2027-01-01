@@ -8,11 +8,11 @@
 
 import { kindOf, shapeOf } from "../src/features.js";
 
-export const DWELL = ["dwell_corr", "dwell_slope"];
+export const DWELL = ["dwell_corr", "dwell_slope", "dwell_n"];
 const LOW = Math.log(0.5), HIGH = Math.log(1800); // seconds
 const SHRINK = 5; // visits of weight that pull an address toward its shape, and a shape toward the whole site
-const LEAST = 4;
-const CAP = 10; // pauses of weight one visit may give the table // pauses needed before the numbers mean anything
+const LEAST = 4; // pauses needed before the numbers mean anything
+const CAP = 10; // pauses of weight one visit may give the table
 
 const isLoad = (r) => kindOf(r.path) === "page" && r.method === "GET" && (r.status === 200 || r.status === 304 || !r.status);
 
@@ -103,7 +103,8 @@ export function couple(pairs) {
 }
 
 /**
- * The numbers for one visit at each request count in `steps`. The visit's own pauses are removed from the site's
+ * The numbers for one visit at each request count in `steps`, as [dwell_corr, dwell_slope, dwell_n]. dwell_n counts the
+ * pauses whose usual pause the site knows, and it is known even when the other two are not. The visit's own pauses are removed from the site's
  * table first, so nobody is compared with themselves.
  */
 export function describeDwell(usual, ps, steps, own = true) {
@@ -117,7 +118,7 @@ export function describeDwell(usual, ps, steps, own = true) {
       if (!Number.isNaN(e)) pairs.push([ps[i].d, e]);
       i++;
     }
-    out.set(at, couple(pairs));
+    out.set(at, [...couple(pairs), pairs.length]);
   }
   if (own) usual.add(ps, 1);
   return out;

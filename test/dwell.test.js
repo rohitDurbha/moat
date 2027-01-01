@@ -54,14 +54,21 @@ test("a visit is never compared with itself", () => {
   u.add(ps);
   const before = JSON.stringify([...u.address].map(([k, v]) => [k, v.n]));
   const out = describeDwell(u, ps, [5, 200]);
-  assert.ok(out.get(200).every(Number.isNaN), "the site knew only this visit, so nothing is expected");
+  assert.ok(out.get(200).slice(0, 2).every(Number.isNaN), "the site knew only this visit, so nothing is expected");
+  assert.equal(out.get(200)[2], 0, "and no pause has a usual pause to be compared with");
   assert.equal(JSON.stringify([...u.address].map(([k, v]) => [k, v.n])), before, "the table is restored afterwards");
 });
 
 test("numbers grow with the request count", () => {
   const u = site(), ps = pauses(person(ORDER));
   const out = describeDwell(u, ps, [3, 7, 200], false);
-  assert.ok(out.get(3).every(Number.isNaN));
-  assert.ok(out.get(7).every(Number.isNaN));
+  assert.ok(out.get(3).slice(0, 2).every(Number.isNaN));
+  assert.ok(out.get(7).slice(0, 2).every(Number.isNaN));
   assert.ok(out.get(200)[0] > 0.9);
+});
+
+test("the count of pauses is known before the numbers are, and grows with the visit", () => {
+  const u = site(), ps = pauses(person(ORDER));
+  const out = describeDwell(u, ps, [3, 7, 200], false);
+  assert.deepEqual([3, 7, 200].map((at) => out.get(at)[2]), [1, 3, 6]);
 });
